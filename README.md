@@ -41,6 +41,17 @@
 > [!NOTE]
 > Windows 和 Android 直接用官方原版包即可，本仓库对这两个平台没有任何修改。
 
+### 配套工具（Web 版）
+
+官方的 v0.34 存档修改器与关卡构建器是 Tauri 应用（Windows PE / Android arm64），不能直接在 macOS/Linux 运行。这里提供提取前端后的浏览器版，解压后 macOS 双击 `start.command`、Linux 执行 `./start.sh`、Windows 双击 `start.bat`：
+
+| 工具 | 文件 | 大小 | 说明 |
+|---|---|---:|---|
+| 存档修改器 | [`PvzHE-SaveEditor-v0.34-web.zip`](https://github.com/liiilhhh02/pvz_trans/releases/latest/download/PvzHE-SaveEditor-v0.34-web.zip) | 261 KB | 选择 `save.res` 编辑；保存会下载副本，需手动覆盖原文件 |
+| 关卡构建器 | [`PvzHE-LevelBuilder-v0.34-web.zip`](https://github.com/liiilhhh02/pvz_trans/releases/latest/download/PvzHE-LevelBuilder-v0.34-web.zip) | 675 KB | 打开/保存关卡 JSON；配置与模板已内置 |
+
+构建代码、兼容层与限制见 [`web-tools/`](web-tools/README.md)。
+
 ## 平台状态
 
 | 平台 | 状态 | 验证到什么程度 |
