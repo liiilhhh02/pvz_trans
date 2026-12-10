@@ -4,7 +4,7 @@
 
 # 植物大战僵尸杂交版 · 全平台移植
 
-**在 Mac、Linux、iPhone 上原生运行《植物大战僵尸杂交版 0.30》**<br>
+**在 Mac、Linux、iPhone 上原生运行《植物大战僵尸杂交版 0.34》**<br>
 不用 CrossOver、Parallels、云游戏或串流：复用原版纯 IL 程序集和原版 pck，接上对应平台的 Godot 4.7 运行时。
 
 [![Release](https://img.shields.io/github/v/release/liiilhhh02/pvz_trans?style=flat-square&label=release&color=3f8f4a)](https://github.com/liiilhhh02/pvz_trans/releases/latest)
@@ -34,8 +34,8 @@
 
 | 平台 | 文件 | 大小 | 说明 |
 |---|---|---|---|
-| **macOS 12+**<br>Intel / Apple Silicon | [`PvzHybrid-macOS-universal-v0.30.dmg`](https://github.com/liiilhhh02/pvz_trans/releases/latest/download/PvzHybrid-macOS-universal-v0.30.dmg) | 452 MB | 挂载后拖进「应用程序」。ad-hoc 签名、未公证，首次打开需右键 → 打开 |
-| **Linux x86_64** | [`PvzHybrid-linux-x86_64-v0.30.zip`](https://github.com/liiilhhh02/pvz_trans/releases/latest/download/PvzHybrid-linux-x86_64-v0.30.zip) | 374 MB | 解压后 `./PvzHybrid.x86_64`；可执行文件、pck、`data_*` 目录必须放在一起 |
+| **macOS 12+**<br>Intel / Apple Silicon | [`PvzHybrid-macOS-universal-v0.34.dmg`](https://github.com/liiilhhh02/pvz_trans/releases/latest/download/PvzHybrid-macOS-universal-v0.34.dmg) | 367 MB | 挂载后拖进「应用程序」。ad-hoc 签名、未公证，首次打开需右键 → 打开 |
+| **Linux x86_64** | [`PvzHybrid-linux-x86_64-v0.34.zip`](https://github.com/liiilhhh02/pvz_trans/releases/latest/download/PvzHybrid-linux-x86_64-v0.34.zip) | 352 MB | 解压后 `./PvzHybrid.x86_64`；可执行文件、pck、`data_*` 目录必须放在一起 |
 | **iPhone** | 无预编译包 | — | 免费 Apple ID 的证书 7 天过期，必须用自己的账号重签，见 [iOS 安装](#ios-真机安装) |
 
 > [!NOTE]
@@ -45,9 +45,9 @@
 
 | 平台 | 状态 | 验证到什么程度 |
 |---|---|---|
-| macOS 12+（Universal） | **已实测** | 0.26.1 / 0.28.1 / 0.29 / 0.30 四个版本打包通过；0.30 连续 8 次冷启动 8/8、断网启动、挂机 600 秒均正常；DMG 从只读卷直接运行通过 |
+| macOS 12+（Universal） | **已实测** | 0.26.1 / 0.28.1 / 0.29 / 0.30 / 0.34 五个版本打包通过；0.34 启动自测通过（hostfxr → .NET → GodotPlugins → 游戏代码）；0.30 连续 8 次冷启动 8/8、断网启动、挂机 600 秒均正常；DMG 从只读卷直接运行通过 |
 | Linux x86_64（glibc ≥ 2.31） | **构建已验证** | 产物为 ELF x86-64，程序集 md5 与原版一致，pck 已替换为原版；作者手上没有 Linux 主机，**尚未实机启动**，欢迎反馈 |
-| iPhone 真机（iOS 16+） | **已实测** | 2026-10-18 在 iPhone 17 Pro Max 上：NativeAOT 发布、xcodebuild、`devicectl` 安装与启动全部通过 |
+| iPhone 真机（iOS 16+） | **已实测（0.30）** | 2026-10-18 在 iPhone 17 Pro Max 上：NativeAOT 发布、xcodebuild、`devicectl` 安装与启动全部通过；0.34 未重新做真机验证 |
 | iOS 模拟器 | 不支持 | 模拟器 Metal 不支持 image cube arrays，Godot Metal 渲染器起不来 |
 | Windows / Android | 原版即可 | 本仓库未修改 |
 
@@ -92,7 +92,7 @@
 
 ```bash
 cd mac
-python3 port_pvz_mac.py --zip 0.30.zip --apk 0.30.APK --dmg --dmg-format ULMO
+python3 port_pvz_mac.py --zip 0.34.zip --apk 0.34.APK --dmg --dmg-format ULMO
 ```
 
 `--inspect` 只体检不出包，`--offline` 复用缓存，`--universal` 产出 Intel + Apple Silicon 通用包。
@@ -103,7 +103,7 @@ python3 port_pvz_mac.py --zip 0.30.zip --apk 0.30.APK --dmg --dmg-format ULMO
 用发布包：
 
 ```bash
-unzip PvzHybrid-linux-x86_64-v0.30.zip -d pvz
+unzip PvzHybrid-linux-x86_64-v0.34.zip -d pvz
 cd pvz && ./PvzHybrid.x86_64
 ```
 
@@ -136,7 +136,7 @@ cd ios
 仓库不附带游戏资源。从原版 Windows 发布包中取：
 
 ```
-植物大战僵尸杂交版发布版0.30.0.Csharp.pck          # 约 479 MB，用 ORIG_PCK 指定
+植物大战僵尸杂交版发布版0.34.0.Csharp.pck          # 约 559 MB，用 ORIG_PCK 指定
 data_PlantsVsZombies_windows_x86_64/PlantsVsZombies.dll
 ```
 
@@ -201,4 +201,4 @@ macOS：换 zip/APK 重跑 `port_pvz_mac.py`。iOS / Linux：替换 pck 与 DLL 
 
 ## English
 
-Run *Plants vs. Zombies Hybrid* 0.30 natively on macOS (Universal), Linux x86_64, and iPhone. The game's managed assembly is pure IL with no P/Invoke, and its `.pck` is unencrypted, so this project reuses both and only swaps the platform-specific Godot runtime — no decompilation, no virtualization, no streaming. Grab the macOS DMG or Linux build from Releases; iOS requires re-signing with your own Apple ID via NativeAOT. Build scripts and the full write-up live in `mac/`, `linux/`, and `ios/`.
+Run *Plants vs. Zombies Hybrid* 0.34 natively on macOS (Universal), Linux x86_64, and iPhone. The game's managed assembly is pure IL with no P/Invoke, and its `.pck` is unencrypted, so this project reuses both and only swaps the platform-specific Godot runtime — no decompilation, no virtualization, no streaming. Grab the macOS DMG or Linux build from Releases; iOS requires re-signing with your own Apple ID via NativeAOT. Build scripts and the full write-up live in `mac/`, `linux/`, and `ios/`.
