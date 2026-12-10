@@ -147,7 +147,11 @@ cd ios
 本仓库不修改游戏逻辑，也不注入进程，只替换运行时。联网和登录行为由游戏本身决定。
 </details>
 
-脚本在 `mac/`、`linux/`、`ios/`，工具构建在 `web-tools/`，迁移笔记在 `mac/MIGRATION_NOTES.md`。脚本未声明开源许可证（默认保留所有权利），复用或分发前请先开 Issue 联系作者。
+脚本在 `mac/`、`linux/`、`ios/`，工具构建在 `web-tools/`，迁移笔记在 `mac/MIGRATION_NOTES.md`。
+
+## 许可证
+
+脚本和文档采用 [MIT 许可证](LICENSE)。游戏本体、素材、程序集、pck，以及从官方工具包中提取的前端不在 MIT 范围内，权利归各自作者，详见 [NOTICE](NOTICE)。
 
 ## 致谢与免责
 
