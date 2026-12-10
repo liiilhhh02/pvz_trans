@@ -1346,7 +1346,7 @@ def main():
             dotnet_root = prepare_dotnet(cache, rid, fw_version, tfm_dir, offline=args.offline)
 
         phase("3. 组装 .app")
-        app = os.path.join(args.out or os.path.dirname(os.path.abspath(args.zip)), f"{name}.app")
+        app = os.path.abspath(os.path.join(args.out or os.path.dirname(os.path.abspath(args.zip)), f"{name}.app"))
         build = os.path.join(cache, "build")
         shutil.rmtree(build, ignore_errors=True)
         macos_dir = os.path.join(build, "Contents", "MacOS")
