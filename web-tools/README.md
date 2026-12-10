@@ -5,7 +5,7 @@
 - Windows：x64 PE，前端与 Rust 后端一起编译进 exe；
 - Android：arm64 `libtauri_app_lib.so`，同样不能直接在 macOS/Linux 运行。
 
-这里不重写工具，也不伪造后端：把 Tauri v2 嵌在 PE 里的前端资源完整取出来（资产表 + 每个文件独立的 Brotli 流），再补一层浏览器兼容代码，产出两个自包含 Web 包。存档编辑器的写盘、关卡构建器的文件读写都通过浏览器选择/下载完成。
+做法是从官方包里取出 Tauri v2 的前端资源（资产表 + 每个文件独立的 Brotli 流），再补一层浏览器兼容代码，生成两个 Web 包。工具本身的逻辑没有改；存档编辑器的写盘、关卡构建器的文件读写由浏览器的选择和下载完成。
 
 ## 输入
 
@@ -51,7 +51,7 @@ PvzHE-LevelBuilder-v0.34-web.zip
 
 ## 限制
 
-- 这是 **Web 版**，不是原生 `.app` / `.appimage`。要原生包需要官方 Tauri 源码，或另写 Electron/Tauri 外壳并重新实现后端命令。
+- 目前提供的是 Web 版，原生 `.app` / `.appimage` 需要官方 Tauri 源码，或者另写 Electron/Tauri 外壳并重新实现后端命令。
 - 浏览器不能静默写任意路径：保存会下载副本，需要手动覆盖。
 - 关卡构建器的最近文件/缓存/模板存在 `localStorage`，换浏览器或清缓存会丢。
 - 推荐 Chrome / Edge；Safari / Firefox 走兼容层，未实测。

@@ -4,8 +4,8 @@
 
 # 植物大战僵尸杂交版 · 全平台移植
 
-**在 Mac、Linux、iPhone 上原生运行《植物大战僵尸杂交版 0.34》**<br>
-不用 CrossOver、Parallels、云游戏或串流：复用原版纯 IL 程序集和原版 pck，接上对应平台的 Godot 4.7 运行时。
+**在 macOS、Linux 和 iPhone 上运行《植物大战僵尸杂交版 0.34》**<br>
+使用原版程序集和 pck，配合对应平台的 Godot 4.7 运行时；不需要 CrossOver、虚拟机或串流。
 
 [![Release](https://img.shields.io/github/v/release/liiilhhh02/pvz_trans?style=flat-square&label=release&color=3f8f4a)](https://github.com/liiilhhh02/pvz_trans/releases/latest)
 <img src="https://img.shields.io/badge/macOS-12%2B%20Universal-3f8f4a?style=flat-square" alt="macOS 12+ Universal">
@@ -14,19 +14,19 @@
 <img src="https://img.shields.io/badge/Godot-4.7%20Mono-478cbf?style=flat-square" alt="Godot 4.7 Mono">
 <a href="https://github.com/liiilhhh02/pvz_trans/stargazers"><img src="https://img.shields.io/github/stars/liiilhhh02/pvz_trans?style=flat-square&color=3f8f4a" alt="Stars"></a>
 
-[下载](#下载) · [平台状态](#平台状态) · [实机截图](#实机截图) · [原理](#为什么能跑) · [常见问题](#常见问题) · [技术笔记](mac/MIGRATION_NOTES.md)
+[下载](#下载) · [平台状态](#平台状态) · [实机截图](#实机截图) · [原理](#原理) · [常见问题](#常见问题) · [技术笔记](mac/MIGRATION_NOTES.md)
 
 </div>
 
-## 这是什么
+## 概述
 
-杂交版只有 Windows 版。这个仓库把它搬到三个原本玩不到的平台上：
+杂交版只有 Windows 版。这个仓库把游戏带到 macOS、Linux 和 iPhone：
 
-- **macOS**：免安装 DMG，Intel 与 Apple Silicon 通用，双击即玩
-- **Linux**：x86_64 免安装目录，自带 .NET 运行时，不依赖系统 dotnet
-- **iPhone**：NativeAOT 编译成真机原生代码，用你自己的 Apple ID 签名安装
+- macOS：DMG，Intel 与 Apple Silicon 通用
+- Linux：x86_64 目录，自带 .NET 运行时，不依赖系统 dotnet
+- iPhone：用 NativeAOT 编译成真机代码，使用自己的 Apple ID 签名安装
 
-做法不是反编译重写，也不是虚拟机：原版 `PlantsVsZombies.dll` 是纯托管 IL，游戏数据 `pck` 未加密且不含原生插件。两者都不用改，只需要换掉平台绑定的那一层引擎。
+游戏文件不需要修改。`PlantsVsZombies.dll` 是纯托管 IL，`pck` 未加密且不含原生插件；移植时只替换平台相关的 Godot 运行时。
 
 ## 下载
 
@@ -39,11 +39,11 @@
 | **iPhone** | 无预编译包 | — | 免费 Apple ID 的证书 7 天过期，必须用自己的账号重签，见 [iOS 安装](#ios-真机安装) |
 
 > [!NOTE]
-> Windows 和 Android 直接用官方原版包即可，本仓库对这两个平台没有任何修改。
+> Windows 和 Android 可以直接使用官方原版包，本仓库没有改动这两个平台的包。
 
 ### 配套工具（Web 版）
 
-官方的 v0.34 存档修改器与关卡构建器是 Tauri 应用（Windows PE / Android arm64），不能直接在 macOS/Linux 运行。这里提供提取前端后的浏览器版，解压后 macOS 双击 `start.command`、Linux 执行 `./start.sh`、Windows 双击 `start.bat`：
+官方的 v0.34 存档修改器与关卡构建器是 Tauri 应用，Windows 版和 Android 版都不能直接在 macOS/Linux 上运行。这里提供基于其前端的浏览器版：解压后 macOS 双击 `start.command`、Linux 执行 `./start.sh`、Windows 双击 `start.bat`。
 
 | 工具 | 文件 | 大小 | 说明 |
 |---|---|---:|---|
@@ -54,18 +54,18 @@
 
 ## 平台状态
 
-| 平台 | 状态 | 验证到什么程度 |
+| 平台 | 状态 | 验证情况 |
 |---|---|---|
-| macOS 12+（Universal） | **已实测** | 0.26.1 / 0.28.1 / 0.29 / 0.30 / 0.34 五个版本打包通过；0.34 启动自测通过（hostfxr → .NET → GodotPlugins → 游戏代码）；0.30 连续 8 次冷启动 8/8、断网启动、挂机 600 秒均正常；DMG 从只读卷直接运行通过 |
-| Linux x86_64（glibc ≥ 2.31） | **构建已验证** | 产物为 ELF x86-64，程序集 md5 与原版一致，pck 已替换为原版；作者手上没有 Linux 主机，**尚未实机启动**，欢迎反馈 |
-| iPhone 真机（iOS 16+） | **已实测（0.30）** | 2026-10-18 在 iPhone 17 Pro Max 上：NativeAOT 发布、xcodebuild、`devicectl` 安装与启动全部通过；0.34 未重新做真机验证 |
+| macOS 12+（Universal） | 已实测 | 0.26.1 / 0.28.1 / 0.29 / 0.30 / 0.34 五个版本打包通过；0.34 启动自测通过（hostfxr → .NET → GodotPlugins → 游戏代码）；0.30 连续 8 次冷启动均成功，断网启动和挂机 600 秒正常；0.30 的 DMG 从只读卷运行通过 |
+| Linux x86_64（glibc ≥ 2.31） | 构建已验证 | 产物为 ELF x86-64，程序集 md5 与原版一致，pck 已替换为原版；作者手上没有 Linux 主机，尚未实机启动 |
+| iPhone 真机（iOS 16+） | 已实测（0.30） | 2026-10-18 在 iPhone 17 Pro Max 上：NativeAOT 发布、xcodebuild、`devicectl` 安装与启动均成功；0.34 未重新做真机验证 |
 | iOS 模拟器 | 不支持 | 模拟器 Metal 不支持 image cube arrays，Godot Metal 渲染器起不来 |
 | Windows / Android | 原版即可 | 本仓库未修改 |
 
-已知问题也写在这里，避免误判：
+已知问题：
 
-- macOS 上偶发启动崩溃（`.ips` 显示 SIGBUS 在 .NET 终结器线程回调引擎原生码），调试期 10 次左右出现 1 次，随后 10 轮连续测试未复现；无游戏源码，无法根除。
-- iOS 上游戏内的模组编辑器不可用：它依赖 Roslyn 运行时编译，NativeAOT 不支持动态代码生成。基础游戏不受影响。
+- macOS 上偶发启动崩溃（`.ips` 显示 SIGBUS 在 .NET 终结器线程回调引擎原生码），调试期 10 次左右出现 1 次，随后 10 轮连续测试未复现；没有游戏源码，暂时无法进一步定位。
+- iOS 上游戏内的模组编辑器不可用：它依赖 Roslyn 运行时编译，NativeAOT 不支持动态代码生成。基础游戏仍可正常游玩。
 - 所有包都未做 Apple 公证，跨机分发只能右键打开。
 
 ## 实机截图
@@ -74,18 +74,20 @@
 
 <img src="docs/macos-menu.png" alt="macOS 上运行的《植物大战僵尸杂交版》主菜单" width="100%">
 
-<sub>macOS 0.30 实机运行：系统原生窗口，直接加载原版 pck，没有 CrossOver、虚拟机或串流</sub>
+<sub>macOS 0.30 实机运行：系统原生窗口，直接加载原版 pck</sub>
 
 </div>
 
-## 为什么能跑
+## 原理
 
-1. **程序集是纯 IL。** `PlantsVsZombies.dll` 的 `IlOnly=true`、`ImplMap=0`，AssemblyRef 里没有任何 Windows 专有程序集；Windows 版与 Android 版逐字节只差 21 字节（PE machine、时间戳、MVID）。游戏逻辑里没有平台分支。
-2. **pck 是跨平台的。** 未加密，没有 `.dll`/`.so`/`.gdextension`，场景、贴图、字体与配置都能被任意平台的 Godot 4.7 读取。pck 只做载入，字节不动。
-3. **每个平台只换运行时。** 桌面允许 JIT，CoreCLR 直接跑原版 IL；iOS 禁止 JIT，用 NativeAOT 交叉编译成 `ios-arm64`。
-4. **macOS 上唯一必修的补丁是 2 个字节。** 原版程序集的 PE machine 是 `0x8664`/`0xaa64`，macOS 的 CoreCLR 会以 `0x80132006` 拒绝绑定；改成 AnyCPU（`0x14C`）即可，IL 语义完全不变。
+Godot 的导出产物可以分成游戏数据、托管程序集和平台运行时三层。前两层是跨平台的：
 
-完整的证据链、数据目录配方、日志判读表和排错速查在 [`mac/MIGRATION_NOTES.md`](mac/MIGRATION_NOTES.md)。
+1. `PlantsVsZombies.dll` 是纯 IL（`IlOnly=true`、`ImplMap=0`），AssemblyRef 里没有 Windows 专有程序集。在 0.30 上，Windows 版和 Android 版只差 21 字节：PE machine、时间戳和 MVID。程序集里没有平台分支。
+2. `pck` 未加密，也没有 `.dll`、`.so` 或 `.gdextension`。场景、贴图、字体和配置都能被其他平台的 Godot 4.7 读取，文件本身不需要改。
+3. 桌面平台可以直接用 CoreCLR 运行原版 IL；iOS 不允许 JIT，所以用 NativeAOT 编译成 `ios-arm64`。
+4. macOS 上需要修改程序集的 PE machine：从 `0x8664`/`0xaa64` 改成 AnyCPU（`0x14C`），否则 CoreCLR 会以 `0x80132006` 拒绝绑定。只改文件头，IL 不变。
+
+更完整的验证过程、数据目录结构和日志排错见 [`mac/MIGRATION_NOTES.md`](mac/MIGRATION_NOTES.md)。
 
 ## 快速开始
 
@@ -94,7 +96,7 @@
 1. 下载 DMG，双击挂载，把 App 拖进「应用程序」。
 2. 首次打开：右键 → 打开（或 `xattr -dr com.apple.quarantine "/Applications/植物大战僵尸杂交版.app"`）。
 
-要求 macOS 12+。不要用 Windows 工具重新打包，会丢符号链接和权限，表现为「已损坏」。
+要求 macOS 12+。不要用 Windows 工具重新打包，否则会丢失符号链接和权限，打开时提示「已损坏」。
 
 <details>
 <summary><b>从源包重新打包（换版本 / 自定义）</b></summary>
@@ -153,7 +155,7 @@ data_PlantsVsZombies_windows_x86_64/PlantsVsZombies.dll
 
 DLL 放到 `ios/assets/` 和 `linux/assets/`（两处可以是同一个文件）。
 
-**pck 必须是原版那份。** 自己从工程导出的 pck 只有 61 MB 左右，缺素材，进游戏会黑屏。
+pck 要用原版那份。自己从工程导出的 pck 只有 61 MB 左右，缺素材，进游戏会黑屏。
 
 ## 常见问题
 
@@ -166,7 +168,7 @@ DLL 放到 `ios/assets/` 和 `linux/assets/`（两处可以是同一个文件）
 <details>
 <summary><b>进游戏黑屏、没声音、缺素材</b></summary>
 
-99% 是 pck 不对：确认用的是原版约 479 MB 的 pck，且已替换进包内（macOS 是 `Contents/Resources/<exe>.pck`）。
+通常是 pck 不对：确认用的是原版约 559 MB 的 pck，并且已经替换进包内（macOS 是 `Contents/Resources/<exe>.pck`）。
 </details>
 
 <details>
@@ -182,22 +184,22 @@ DLL 放到 `ios/assets/` 和 `linux/assets/`（两处可以是同一个文件）
 </details>
 
 <details>
-<summary><b>升级到新版本（如 0.31）</b></summary>
+<summary><b>升级到新版本（如 0.35）</b></summary>
 
-macOS：换 zip/APK 重跑 `port_pvz_mac.py`。iOS / Linux：替换 pck 与 DLL 后重新构建。四个已测版本的引擎、.NET、目录结构完全一致，脚本通用。
+macOS：换 zip/APK 重跑 `port_pvz_mac.py`。iOS / Linux：替换 pck 与 DLL 后重新构建。目前测过的五个版本使用相同的引擎、.NET 版本和目录结构，脚本可以直接复用。
 </details>
 
 <details>
 <summary><b>会不会影响原版、会不会封号</b></summary>
 
-本仓库不改游戏逻辑、不注入进程，只是换运行时。是否联网、是否登录由游戏本身决定；断网启动实测可进入游戏。
+本仓库不修改游戏逻辑，也不注入进程，只替换运行时。联网和登录行为由游戏本身决定；在 macOS 0.30 上断网启动可以进入游戏。
 </details>
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| [`mac/`](mac/) | 一键打包 `.app` / DMG、稳定性自测、包体检工具，以及 300 行迁移笔记 |
+| [`mac/`](mac/) | 打包 `.app` / DMG、稳定性自测、包体检工具，以及迁移笔记 |
 | [`ios/`](ios/) | 真机安装与重签脚本、原版 IL 的 MSBuild target、日志抓取 |
 | [`linux/`](linux/) | Linux x86_64 构建脚本 |
 | [`docs/`](docs/) | 仓库头图、社交预览图与实机截图 |
@@ -212,4 +214,4 @@ macOS：换 zip/APK 重跑 `port_pvz_mac.py`。iOS / Linux：替换 pck 与 DLL 
 
 ## English
 
-Run *Plants vs. Zombies Hybrid* 0.34 natively on macOS (Universal), Linux x86_64, and iPhone. The game's managed assembly is pure IL with no P/Invoke, and its `.pck` is unencrypted, so this project reuses both and only swaps the platform-specific Godot runtime — no decompilation, no virtualization, no streaming. Grab the macOS DMG or Linux build from Releases; iOS requires re-signing with your own Apple ID via NativeAOT. Build scripts and the full write-up live in `mac/`, `linux/`, and `ios/`.
+Run *Plants vs. Zombies Hybrid* 0.34 natively on macOS (Universal), Linux x86_64, and iPhone. The game's managed assembly is pure IL with no P/Invoke, and its `.pck` is unencrypted. This project reuses both and swaps only the platform-specific Godot runtime; it does not decompile the game, run a VM, or stream it. Grab the macOS DMG or Linux build from Releases. The iOS build needs re-signing with your own Apple ID via NativeAOT. Build scripts and notes live in `mac/`, `linux/`, and `ios/`.
