@@ -1,4 +1,29 @@
-# v0.34 配套工具 · 跨平台 Web 版
+# 植物大战僵尸杂交版存档修改器与关卡构建器（Web 版）
+
+[项目首页](../README.md) · [存档位置](#存档位置) · [自行构建](#构建) · [使用限制](#限制)
+
+在 macOS、Linux 或 Windows 上安装 Python 3，下载所需的 0.34 工具并解压，按[运行说明](#运行)在本地浏览器中打开。
+
+- [下载存档修改器（Save Editor）](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHE-SaveEditor-v0.34-web.zip) 可读取 `save.res`。保存时浏览器会下载新副本。
+- [下载关卡构建器（Level Builder）](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHE-LevelBuilder-v0.34-web.zip) 可打开内置模板或已有的关卡 JSON，编辑后另存为新文件。
+
+## 运行
+
+Mac 用户双击 `start.command`，Linux 用户在终端执行 `./start.sh`，Windows 用户双击 `start.bat`。也可以在解压目录执行 `python3 serve.py`。启动器在随机本地端口起一个只读 HTTP 服务并打开浏览器。
+
+## 存档位置
+
+先退出游戏，备份原来的 `save.res`，再在存档修改器中点击「选择存档」。常见路径如下。
+
+| 系统 | 存档文件 |
+|---|---|
+| macOS | `~/Library/Application Support/Godot/app_userdata/植物大战僵尸杂交版/Csharp/save.res` |
+| Linux | `~/.local/share/godot/app_userdata/植物大战僵尸杂交版/Csharp/save.res` |
+| Windows | `%APPDATA%\Godot\app_userdata\植物大战僵尸杂交版\Csharp\save.res` |
+
+保存后，重新导入下载的副本核对修改结果。确认无误后，将副本命名为 `save.res` 并放回原位置，再启动游戏。若要从 Windows 转到 Mac，请参见[迁移存档](../mac/README.md#从-windows-迁移存档)。
+
+## Web 版原理
 
 《杂交版存档修改器》和《杂交版关卡构建器》的官方包是 **Tauri 2** 应用：
 
@@ -31,10 +56,6 @@ python3 web-tools/build.py \
 PvzHE-SaveEditor-v0.34-web.zip
 PvzHE-LevelBuilder-v0.34-web.zip
 ```
-
-## 运行
-
-解压后双击 `start.command`（macOS）、`./start.sh`（Linux）或 `start.bat`（Windows），也可以直接 `python3 serve.py`。启动器在随机本地端口起一个只读 HTTP 服务并打开浏览器。
 
 ## 实现
 

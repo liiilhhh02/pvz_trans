@@ -1,10 +1,14 @@
-# Linux x86_64 构建
+# 植物大战僵尸杂交版 Linux 版下载、运行与构建
 
-和 iOS 使用同样的两份输入：原版 IL 程序集和原版 pck。区别是桌面 Linux 允许 JIT，不需要 NativeAOT，CLR 直接运行原版程序集，行为和 Windows 一致。
+[项目首页](../README.md) · [运行要求](#运行) · [自行构建](#构建) · [存档位置](../web-tools/README.md#存档位置)
+
+使用 x86_64 Linux 和 glibc 2.31 或更高版本，可下载 [PvzHybrid-linux-x86_64-v0.34.zip](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip)。解压后在包含 `PvzHybrid.x86_64` 的目录中执行 `./PvzHybrid.x86_64`。请保留同目录的 pck 和数据文件夹。该版本已完成构建校验，尚未在 Linux 主机上启动验证。
 
 ## 构建
 
-在装了 Godot 4.7.2 mono 的机器上执行（当前构建机是 macOS）：
+和 iOS 使用同样的两份输入：原版 IL 程序集和原版 pck。区别是桌面 Linux 允许 JIT，不需要 NativeAOT，CLR 直接运行原版程序集，行为和 Windows 一致。
+
+脚本默认读取 0.30 的 pck。构建 0.34 时，将 `ORIG_PCK` 指向对应版本的 pck，并把同版本的 `PlantsVsZombies.dll` 放入 `linux/assets/`。在装有 Godot 4.7.2 mono 的构建机上执行以下命令（当前构建机为 macOS）。
 
 ```bash
 cd linux
@@ -12,7 +16,7 @@ cd linux
 ```
 
 > [!IMPORTANT]
-> 脚本需要一个 **Godot 重建工程**（`PVZ_REBUILD`，默认 `~/Downloads/pvz-rebuild`），本仓库不包含它：pck 里的 `.cs` 是空占位，没有源码可导出。只想要成品的话直接用 Releases 里的 Linux 包。
+> 脚本需要一个 **Godot 重建工程**（`PVZ_REBUILD`，默认 `~/Downloads/pvz-rebuild`），本仓库不包含它：pck 里的 `.cs` 是空占位，没有源码可导出。使用上方发布包可跳过此步骤。
 
 脚本依次做这些事：
 
@@ -50,14 +54,14 @@ tar czf PvzHybrid-linux-x86_64.tar.gz -C build/linux .
 
 ## 验证情况
 
-2026-10-18 在 macOS 上完成构建验证：
+[v0.34 发布记录](https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34)确认了 ELF 架构、pck 与程序集的一致性。下列数据来自 2026-10-18 的旧版构建，不能用来校验 0.34。
 
 - `PvzHybrid.x86_64` 是 ELF 64-bit LSB executable，x86-64，GNU/Linux 5.15
 - `data_PlantsVsZombies_linuxbsd_x86_64/` 包含 `PlantsVsZombies.dll`、`libcoreclr.so`、`libhostfxr.so`
 - 程序集 md5 为 `79a144ada57e6aa6b6643c65baade87c`，与原版一致
 - pck 已替换为 479MB 原版
 
-没有 Linux 主机或容器，因此没有做实际启动测试。架构、运行时目录和程序集都检查过了，到 Linux 上直接运行即可。如果启动异常，先看显卡驱动和 glibc 版本。
+如果启动异常，先看显卡驱动和 glibc 版本。
 
 ## 与 iOS 的差异
 
