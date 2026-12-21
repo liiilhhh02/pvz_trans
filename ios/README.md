@@ -1,4 +1,8 @@
-# iOS 真机安装
+# 植物大战僵尸杂交版 iPhone 安装与 iOS 签名续期
+
+[项目首页](../README.md) · [构建依赖](#依赖) · [证书与续签](#证书与续签) · [安装排错](#排错)
+
+本项目没有提供可直接安装的 IPA。你需要一台 Mac 和一部运行 iOS 16 或更高版本的 iPhone，在 Xcode 中登录自己的 Apple ID，并准备 Godot 重建工程。0.30 已在真机上验证，0.34 尚未重测。模拟器不受支持。
 
 把 Windows 版移植到 iPhone 真机。程序集使用原版 IL，导出时用 NativeAOT 编译；资源使用原版 pck。
 
@@ -10,7 +14,7 @@
 - 原版 pck，路径用 `ORIG_PCK` 指定
 - `assets/PlantsVsZombies.dll`，从原版包的 `data_PlantsVsZombies_windows_x86_64/` 取
 
-工程本身在 `../pvz-rebuild/project`（Godot 工程、`.sln`、导出预设），用 `PVZ_REBUILD` 指定别的路径。
+脚本默认读取 `$HOME/Downloads/pvz-rebuild/project` 下的 Godot 工程、`.sln` 和导出预设。`PVZ_REBUILD` 指向包含 `project/` 的上级目录。脚本默认的 pck 路径对应 0.30，构建 0.34 时请显式设置 `ORIG_PCK`，并使用同版本的 `PlantsVsZombies.dll`。
 
 > [!IMPORTANT]
 > 这份 Godot 工程**不包含在本仓库里**（pck 中的 `.cs` 只有 1 字节占位，没有源码）。仓库提供的是脚本和完整的工程改造步骤；要复现构建，需要自备一份由原版导出产物重建的 Godot 工程。
@@ -36,7 +40,7 @@ cd ios
 
 程序集。`project/PlantsVsZombies.csproj` 里加了两个 MSBuild target，编译完成后把产物替换成 `project/original/PlantsVsZombies.dll`。Godot 导出时会执行 `dotnet publish -r ios-arm64`，NativeAOT 编译的就是这份原版 IL。原版程序集自带当初编译生成的 `ScriptPathAttribute`，所以场景里的 C# 脚本绑定不需要额外处理。
 
-资源。导出生成的 pck 缺素材，脚本在 xcodebuild 之后把原版 479MB pck 复制进 `out.app`。
+资源。导出生成的 pck 缺素材，脚本在 xcodebuild 之后把`ORIG_PCK` 指定的原版 pck 复制进 `out.app`。
 
 签名。xcodebuild 给内嵌 framework 的签名 identifier 是 `PlantsVsZombies`，但 framework 的 Info.plist 写的是 `com.pvzhybrid.game.framework.PlantsVsZombies`，安装时会被拒绝。脚本从 `embedded.mobileprovision` 解析证书 SHA1，用 `--identifier com.pvzhybrid.game.framework.PlantsVsZombies` 重签 framework，再带着原 entitlements 重签 app。
 
@@ -60,7 +64,7 @@ security cms -D -i "$APP/embedded.mobileprovision" \
 
 ## 验证情况
 
-2026-10-18 在 iPhone 17 Pro Max 上验证：`dotnet publish -r ios-arm64` 返回 0，生成 154MB 的 `PlantsVsZombies.dylib`；AOT 日志里出现的类型来自原版程序集；xcodebuild `BUILD SUCCEEDED`；`devicectl` 安装和启动都成功，游戏能正常进入。
+0.30 于 2026-10-18 在 iPhone 17 Pro Max 上验证：`dotnet publish -r ios-arm64` 返回 0，生成 154MB 的 `PlantsVsZombies.dylib`；AOT 日志里出现的类型来自原版程序集；xcodebuild `BUILD SUCCEEDED`；`devicectl` 安装和启动都成功，游戏能正常进入。
 
 ## 已知限制
 
@@ -76,7 +80,7 @@ security cms -D -i "$APP/embedded.mobileprovision" \
 | `profile has not been explicitly trusted` | 在手机上信任证书 |
 | `Code signing identifier ... does not match` | 重跑脚本，走 framework 重签那一步 |
 | 启动闪退 | `./pull_logs.sh` 看 `.ips`。`CODESIGNING / Invalid Page` 是 AOT/JIT 问题；`excessive recursion` 说明跑到了重建程序集而不是原版 |
-| 黑屏或缺素材 | 确认 `out.app/out.pck` 是那个 479MB 的原版文件 |
+| 黑屏或缺素材 | 确认 `out.app/out.pck` 与本次构建指定的原版 pck 一致 |
 
 ## 免责声明
 
