@@ -14,7 +14,7 @@ Mac 和 Linux 可直接下载运行，iPhone 需要自行构建和签名。
 <img src="https://img.shields.io/badge/Godot-4.7%20Mono-478cbf?style=flat-square" alt="Godot 4.7 Mono">
 <a href="https://github.com/liiilhhh02/pvz_trans/stargazers"><img src="https://img.shields.io/github/stars/liiilhhh02/pvz_trans?style=flat-square&color=3f8f4a" alt="Stars"></a>
 
-[下载](#下载) · [安装步骤](#快速开始) · [平台状态](#平台状态) · [存档与关卡工具](web-tools/README.md) · [常见问题](#常见问题) · [移植原理](#原理) · [English](#english)
+[项目主页](https://liiilhhh02.github.io/pvz_trans/) · [下载](#下载) · [安装步骤](#快速开始) · [平台状态](#平台状态) · [存档与关卡工具](web-tools/README.md) · [常见问题](#常见问题) · [移植原理](#原理) · [English](#english)
 
 </div>
 
