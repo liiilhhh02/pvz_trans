@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>植物大战僵尸杂交版 0.34 | Mac、Linux 下载与 iPhone 安装指南</title>
+  <meta name="description" content="植物大战僵尸杂交版（PvZ Hybrid）非官方跨平台移植项目。下载 macOS 通用 DMG 和 Linux x86_64 压缩包，查看 iPhone 真机安装、存档迁移和关卡工具指南。">
+  <link rel="canonical" href="https://liiilhhh02.github.io/pvz_trans/">
+  <link rel="icon" href="sprout.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#f9faf2">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="植物大战僵尸杂交版 · PvZ Hybrid">
+  <meta property="og:description" content="Mac 和 Linux 下载、iPhone 安装与存档迁移指南。非官方跨平台移植项目。">
+  <meta property="og:url" content="https://liiilhhh02.github.io/pvz_trans/">
+  <meta property="og:image" content="https://liiilhhh02.github.io/pvz_trans/macos-menu.png">
+  <meta property="og:image:alt" content="植物大战僵尸杂交版 0.30 在 macOS 上的实机截图">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"WebPage",
+    "name":"植物大战僵尸杂交版 0.34 下载与安装指南",
+    "inLanguage":"zh-CN",
+    "url":"https://liiilhhh02.github.io/pvz_trans/",
+    "about":{
+      "@type":"SoftwareSourceCode",
+      "name":"pvz_trans",
+      "description":"Plants vs. Zombies Hybrid 非官方跨平台移植脚本和文档",
+      "codeRepository":"https://github.com/liiilhhh02/pvz_trans"
+    }
+  }
+  </script>
+  <style>
+    :root{--ink:#152f24;--green:#286337;--line:#d9dfd1;--muted:#516256;--paper:#f9faf2}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+    a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+    a:hover{color:#112d17;text-decoration:underline}
+    a:focus-visible,summary:focus-visible{outline:3px solid #c68800;outline-offset:4px}
+    .wrap{width:min(1140px,90%);margin:auto}
+    nav,.brand,.links,.actions,.bar,footer{display:flex;align-items:center;gap:24px}
+    nav,.bar,footer{justify-content:space-between}
+    nav{height:80px;border-bottom:1px solid var(--line)}
+    nav a,.btn,.brand{text-decoration:none;color:var(--ink);font-weight:600}
+    .brand{gap:10px;font-size:21px;letter-spacing:-.6px;font-weight:800}
+    .links{font-size:14px;gap:30px}
+    .hero{display:grid;grid-template-columns:43fr 57fr;gap:5%;align-items:center;padding:72px 0 64px}
+    .tag{font-size:13px;letter-spacing:1.5px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:12px}
+    .tag b{background:#f9d966;color:#403409;border-radius:6px;padding:2px 8px;letter-spacing:.5px}
+    h1,h2,h3,p,figure{margin:0}
+    h1{font-size:clamp(44px,5.05vw,68px);line-height:1.16;letter-spacing:-.035em;margin:18px 0 20px;font-weight:900}
+    h1 span{color:#39843d}
+    p{color:var(--muted)}
+    .intro{max-width:27em;font-size:17px}
+    .actions{margin-top:28px;gap:20px;font-size:15px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--green);color:white;padding:12px 23px;border-radius:10px}
+    .btn:hover{color:#fff;text-decoration:none;background:#164725}
+    figure{position:relative;min-width:0}
+    figure:before{content:"";position:absolute;inset:0 0 34px;transform:rotate(3deg);background:#c7e29b;border-radius:15px;z-index:-1}
+    figure img{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 10px 27px #162b191c}
+    figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:18px}
+    h2{font-size:28px;letter-spacing:-.5px}
+    .bar{margin-bottom:20px}
+    .bar a,.small{font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    article{display:flex;flex-direction:column;align-items:flex-start;background:white;border:1px solid var(--line);border-radius:18px;padding:24px 26px}
+    h3{display:flex;align-items:center;gap:12px;font-size:23px;line-height:1.3}
+    h3 svg{width:27px;height:27px;stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    article p{font-size:15px;margin:14px 0 22px}
+    article .download{margin-top:auto;font-weight:700;text-decoration:none}
+    article .download:hover{text-decoration:underline}
+    article .small{margin-top:10px}
+    .more{display:grid;grid-template-columns:1fr 2fr;gap:40px;border-top:1px solid var(--line);padding:40px 0 48px;margin-top:54px}
+    details{border-bottom:1px solid var(--line);padding:17px 0}
+    details:first-child{padding-top:6px}
+    summary{font-weight:650;cursor:pointer;list-style:none}
+    summary::-webkit-details-marker{display:none}
+    summary:after{content:"+";float:right;color:var(--green)}
+    details[open] summary:after{content:"−"}
+    details p{margin-top:10px;font-size:15px}
+    footer{border-top:1px solid var(--line);padding:23px 0 36px;font-size:13px}
+    footer a{white-space:nowrap}
+    @media(max-width:850px){
+      .hero{grid-template-columns:1fr;gap:36px;padding:44px 0}
+      .intro{max-width:none}
+      .grid,.more{grid-template-columns:1fr;gap:14px}
+      h1{font-size:clamp(39px,8vw,60px)}
+      h1 br{display:none}
+      .more{padding:28px 0;margin-top:34px}
+      .links{gap:16px}
+      nav{height:68px;gap:8px}
+    }
+    @media(max-width:560px){
+      h1 br{display:block}
+      h1{font-size:clamp(36px,11vw,52px)}
+      .brand{font-size:17px;gap:6px}
+      .brand img{width:30px;height:30px}
+      .links a:first-child{display:none}
+      .links,.bar a{font-size:13px}
+      .bar{gap:6px;flex-wrap:wrap}
+      h2{font-size:23px}
+      .intro{font-size:16px}
+      .actions{gap:16px;font-size:14px}
+      .btn{padding:11px 16px}
+      footer{display:block}
+    }
+  </style>
+</head>
+<body>
+  <nav class="wrap" aria-label="主导航">
+    <a class="brand" href="./"><img src="sprout.svg" width="36" height="36" alt="">PvZ Hybrid</a>
+    <div class="links"><a href="#download">下载与安装</a><a href="#faq">常见问题</a><a href="https://github.com/liiilhhh02/pvz_trans">GitHub ↗</a></div>
+  </nav>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <div class="tag"><b>v0.34</b> 非官方跨平台移植</div>
+        <h1 id="title">植物大战僵尸<br><span>杂交版</span></h1>
+        <p class="intro">在 Mac 和 Linux 上原生运行《植物大战僵尸杂交版》，无需 Windows 虚拟机。iPhone 用户可查看真机构建与签名指南。</p>
+        <div class="actions"><a class="btn" href="#download">选择平台 <span aria-hidden="true">↓</span></a><a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34">查看发布说明 ↗</a></div>
+      </div>
+      <figure>
+        <img src="macos-menu.png" width="1500" height="866" fetchpriority="high" alt="植物大战僵尸杂交版在 Mac 上运行的游戏主菜单">
+        <figcaption>macOS 实机截图 · 游戏版本 0.30</figcaption>
+      </figure>
+    </section>
+    <section id="download" aria-labelledby="platform">
+      <div class="bar">
+        <h2 id="platform">下载与安装</h2>
+        <a href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/SHA256SUMS.txt">SHA-256 校验文件 ↗</a>
+      </div>
+      <div class="grid">
+        <article>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>macOS</h3>
+          <p>支持 macOS 12 及以上版本。Intel 和 Apple Silicon 共用一个 DMG，应用未经 Apple 公证。</p>
+          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg">下载 Mac 版 · 367 MiB ↓</a>
+          <a class="small" href="https://github.com/liiilhhh02/pvz_trans/blob/main/mac/README.md">安装与存档迁移 ↗</a>
+        </article>
+        <article>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h5"/></svg>Linux</h3>
+          <p>适用于 x86_64 和 glibc 2.31 及以上版本。已完成构建校验，尚未在 Linux 主机上启动验证。</p>
+          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip">下载 Linux 版 · 352 MiB ↓</a>
+          <a class="small" href="https://github.com/liiilhhh02/pvz_trans/blob/main/linux/README.md">运行与构建说明 ↗</a>
+        </article>
+        <article>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.5" width="12" height="21" rx="2.5"/><path d="M10 5h4m-3 14h2"/></svg>iPhone</h3>
+          <p>需要 iOS 16 及以上真机、Mac、Xcode 和自备的 Godot 重建工程。0.30 已实测，0.34 尚未重测。</p>
+          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/blob/main/ios/README.md">查看 iOS 安装指南 ↗</a>
+          <p class="small" style="margin:10px 0 0">需自行签名，无预编译 IPA</p>
+        </article>
+      </div>
+    </section>
+    <section class="more" id="faq" aria-labelledby="questions">
+      <h2 id="questions">常见问题</h2>
+      <div>
+        <details><summary>如何把 Windows 存档迁移到 Mac？</summary><p>在 Mac 上启动一次游戏后退出。备份两台电脑上的存档，再将 Windows 游戏数据目录中的 Csharp 文件夹复制到 Mac 对应位置。详见<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/mac/README.md#从-windows-迁移存档">迁移步骤与路径</a>。</p></details>
+        <details><summary>存档修改器和关卡构建器在哪里？</summary><p>两款工具都提供浏览器版。在 macOS、Linux 或 Windows 上解压后，用 Python 3 启动本地服务。请先备份 save.res。<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/web-tools/README.md">查看工具下载与使用说明</a>。</p></details>
+        <details><summary>需要单独安装 Godot 或 .NET 吗？</summary><p>Mac 和 Linux 发布包已包含运行时。Linux 用户请保留完整的解压目录，在可执行文件所在目录运行 <code>./PvzHybrid.x86_64</code>。</p></details>
+        <details><summary>在哪里查看其他版本？</summary><p>访问 <a href="https://github.com/liiilhhh02/pvz_trans/releases">GitHub Releases</a> 查看版本记录与发布文件。每个版本的适用平台和验证情况以对应的发布说明为准。</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>植物大战僵尸杂交版 · 非官方移植项目，仅供个人研究。游戏与素材权利归原作者及权利方所有。</p>
+    <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/NOTICE">版权说明 ↗</a>
+  </footer>
+</body>
+</html>
