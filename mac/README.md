@@ -12,7 +12,7 @@ macOS 12 及以上的 Intel Mac 和 Apple Silicon Mac 使用同一个通用安�
 
 ![新版安装窗口，左侧的游戏图标指向右侧的应用程序文件夹](installer/preview.png)
 
-上图是新版打包脚本的安装窗口。早期 0.34 安装包的图标和布局可能不同，拖动方法相同。更新时先退出游戏，按访达提示替换旧版。存档保存在独立目录中，建议更新前备份。
+**从旧版 0.34 更新**　更新时先退出游戏，按访达提示替换旧版。存档保存在独立目录中，建议更新前备份。
 
 ## 首次打开
 
@@ -22,6 +22,8 @@ macOS 12 及以上的 Intel Mac 和 Apple Silicon Mac 使用同一个通用安�
 
 <details>
 <summary>可选：核对 GitHub 发布版的下载文件</summary>
+
+新版 Mac 安装包的 SHA-256 为 `135f661bcade2c7e667c70f741af7fc64848831fda43d2e090ad850a994af230`。
 
 在下载目录打开终端，运行 `shasum -a 256 PvzHybrid-macOS-universal-v0.34.dmg`，将结果与校验文件中同名文件的值比对。
 

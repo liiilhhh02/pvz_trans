@@ -17,7 +17,7 @@
 
 | 平台 | v0.34 | 安装 |
 |---|---|---|
-| macOS 12+（Intel / Apple Silicon） | [DMG · 367 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg) | [安装与首次打开](mac/README.md) |
+| macOS 12+（Intel / Apple Silicon） | [DMG · 447 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg) | [安装与首次打开](mac/README.md) |
 | Linux x86_64（glibc ≥ 2.31） | [ZIP · 352 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip) | [运行与构建](linux/README.md) |
 | iPhone（iOS 16+） | [自行构建](ios/README.md) | 需要 Mac、Xcode、Apple ID 和 Godot 重建工程 |
 
@@ -25,7 +25,7 @@
 
 ### 快速开始
 
-- **Mac**：打开 DMG，将应用拖入「应用程序」。应用未经公证，首次打开参见[安装指南](mac/README.md#首次打开)。
+- **Mac**：双击 DMG，把左侧游戏图标拖到右侧「应用程序」，复制完成后从那里启动。应用未经公证，首次打开参见[安装指南](mac/README.md#首次打开)。
 - **Linux**：解压后运行 `./PvzHybrid.x86_64`，保留同目录的 PCK 和数据文件夹。
 - **iPhone**：需自行签名，无预编译 IPA；免费 Apple ID 需[每 7 天续签](ios/README.md#证书与续签)。
 
@@ -50,13 +50,13 @@ Mac 和 Linux 包已包含 Godot 和 .NET。自行构建请准备同版本的原
 
 ## 平台状态
 
-- macOS：v0.34 启动自测通过。玩家反馈：[部分角色缺层](https://github.com/liiilhhh02/pvz_trans/issues/2)；v0.30 曾偶发启动崩溃。
+- macOS：v0.34 新包已针对[部分角色缺层](https://github.com/liiilhhh02/pvz_trans/issues/2)调整着色器，启动自测通过。v0.30 曾偶发启动崩溃。
 - Linux：v0.34 在云端 Linux（Mesa OpenGL 软件渲染）通关 1-1、进入 1-2。
 - iPhone：v0.30 真机安装与运行通过；v0.34 未重测。模组编辑器和模拟器不支持。
 
 ## 原理
 
-保留原版 PCK 和 IL 程序集，用各平台的 Godot 4.7 与 .NET 运行。桌面使用 CoreCLR，iOS 使用 NativeAOT；Mac 版还需将程序集标记为 AnyCPU。
+使用原版 PCK 和 IL 程序集，配合各平台的 Godot 4.7 与 .NET 运行。桌面使用 CoreCLR，iOS 使用 NativeAOT。Mac 版将程序集标记为 AnyCPU，并在 PCK 副本中修正动画图层判断。
 
 [macOS 移植笔记](mac/MIGRATION_NOTES.md) · [Linux 构建](linux/README.md#构建) · [iOS 实现](ios/README.md#实现说明)
 
