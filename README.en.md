@@ -9,9 +9,9 @@ An unofficial port. Play on Mac and Linux without a Windows VM.
 [![Release](https://img.shields.io/github/v/release/liiilhhh02/pvz_trans?style=flat-square&label=release&color=3f8f4a)](https://github.com/liiilhhh02/pvz_trans/releases/latest)
 [![Stars](https://img.shields.io/github/stars/liiilhhh02/pvz_trans?style=flat-square&color=3f8f4a)](https://github.com/liiilhhh02/pvz_trans/stargazers)
 
-<img src="docs/linux-gameplay.webp" alt="PvZ Hybrid v0.34 gameplay on Linux, level 1-2" width="100%">
+<img src="docs/linux-menu.webp" alt="PvZ Hybrid v0.34 main menu on Linux" width="100%">
 
-<sub>Linux · v0.34 · Level 1-2 (Mesa software rendering)</sub>
+<sub>Linux · v0.34</sub>
 
 [Website](https://liiilhhh02.github.io/pvz_trans/) · [Downloads](#downloads) · [How it works](#how-it-works) · [Mac v0.30 screenshot](docs/macos-menu.png)
 
@@ -49,7 +49,7 @@ Launch with Python 3 and use them in your browser.
 ## Platform status
 
 - macOS: v0.34 includes a shader patch for [missing animation layers](https://github.com/liiilhhh02/pvz_trans/issues/2) and passed a launch smoke test. Occasional startup crashes were reported in v0.30.
-- Linux: v0.34 completed level 1-1 and reached 1-2 on a Linux cloud machine (Mesa software OpenGL).
+- Linux: v0.34 completed level 1-1 and reached [1-2](docs/linux-gameplay.webp) on a Linux cloud machine (Mesa software OpenGL).
 - iPhone: v0.30 was installed and run on a physical device. v0.34 has not been retested. The mod editor and simulator are not supported.
 
 ## How it works

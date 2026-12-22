@@ -9,9 +9,9 @@
 [![Release](https://img.shields.io/github/v/release/liiilhhh02/pvz_trans?style=flat-square&label=release&color=3f8f4a)](https://github.com/liiilhhh02/pvz_trans/releases/latest)
 [![Stars](https://img.shields.io/github/stars/liiilhhh02/pvz_trans?style=flat-square&color=3f8f4a)](https://github.com/liiilhhh02/pvz_trans/stargazers)
 
-<img src="docs/linux-gameplay.webp" alt="Linux v0.34 第 1-2 关实战截图" width="100%">
+<img src="docs/linux-menu.webp" alt="Linux v0.34 游戏主菜单" width="100%">
 
-<sub>Linux · v0.34 · 前院告急 1-2（Mesa 软件渲染）</sub>
+<sub>Linux · v0.34</sub>
 
 [项目主页](https://liiilhhh02.github.io/pvz_trans/) · [下载](#下载) · [移植原理](#原理) · [Mac v0.30 截图](docs/macos-menu.png)
 
@@ -49,7 +49,7 @@ Mac 和 Linux 包已包含 Godot 和 .NET。自行构建请准备同版本的原
 ## 平台状态
 
 - macOS：v0.34 新包已针对[部分角色缺层](https://github.com/liiilhhh02/pvz_trans/issues/2)调整着色器，启动自测通过。v0.30 曾偶发启动崩溃。
-- Linux：v0.34 在云端 Linux（Mesa OpenGL 软件渲染）通关 1-1、进入 1-2。
+- Linux：v0.34 在云端 Linux（Mesa OpenGL 软件渲染）通关 1-1、进入 [1-2](docs/linux-gameplay.webp)。
 - iPhone：v0.30 真机安装与运行通过；v0.34 未重测。模组编辑器和模拟器不支持。
 
 ## 原理
