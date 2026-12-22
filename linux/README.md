@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [运行要求](#运行) · [自行构建](#构建) · [存档位置](../web-tools/README.md#存档位置)
 
-使用 x86_64 Linux 和 glibc 2.31 或更高版本，可下载 [PvzHybrid-linux-x86_64-v0.34.zip](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip)。解压后在包含 `PvzHybrid.x86_64` 的目录中执行 `./PvzHybrid.x86_64`。请保留同目录的 pck 和数据文件夹。该版本已完成构建校验，尚未在 Linux 主机上启动验证。
+使用 x86_64 Linux 和 glibc 2.31 或更高版本，可下载 [PvzHybrid-linux-x86_64-v0.34.zip](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip)。解压后在包含 `PvzHybrid.x86_64` 的目录中执行 `./PvzHybrid.x86_64`。请保留同目录的 pck 和数据文件夹。v0.34 已在 Linux 云机（Mesa OpenGL 软件渲染）通关 1-1、进入 1-2。
 
 ## 构建
 
@@ -54,7 +54,7 @@ tar czf PvzHybrid-linux-x86_64.tar.gz -C build/linux .
 
 ## 验证情况
 
-[v0.34 发布记录](https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34)确认了 ELF 架构、pck 与程序集的一致性。下列数据来自 2026-10-18 的旧版构建，不能用来校验 0.34。
+[v0.34 发布记录](https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34)确认了 ELF 架构、pck 与程序集的一致性。2026-12-22 云机实测未发现火炬坚果或普通僵尸缺层（Mesa OpenGL 软件渲染；未测实体显卡）。以下为 2026-10-18 的 v0.30 构建记录。
 
 - `PvzHybrid.x86_64` 是 ELF 64-bit LSB executable，x86-64，GNU/Linux 5.15
 - `data_PlantsVsZombies_linuxbsd_x86_64/` 包含 `PlantsVsZombies.dll`、`libcoreclr.so`、`libhostfxr.so`
