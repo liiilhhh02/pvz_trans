@@ -2,6 +2,7 @@
 from datetime import datetime
 import fcntl
 import hashlib
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -34,9 +35,39 @@ def backup(home, destination):
     return destination
 
 
+def paired_apk(archive):
+    # Match both official download names and our GitHub Release names.
+    with zipfile.ZipFile(archive) as z:
+        names = [n for n in z.namelist() if n.lower().endswith(".pck")]
+    if not names:
+        return None
+    match = re.search(r"\d+\.\d+(?:\.\d+)*", Path(names[0]).name)
+    if not match:
+        return None
+    def version(text):
+        parts = [int(n) for n in text.split(".")]
+        while len(parts) > 2 and parts[-1] == 0:
+            parts.pop()
+        return parts
+    expected = version(match.group())
+    if expected < [0, 35]:
+        return None
+    candidates = []
+    for f in archive.parent.iterdir():
+        if f.suffix.lower() == ".apk" and f.is_file():
+            v = re.search(r"\d+\.\d+(?:\.\d+)*", f.stem)
+            if v and version(v.group()) == expected:
+                candidates.append(f)
+    if len(candidates) != 1:
+        raise ValueError("请在 ZIP 旁放置一个文件名含同版本号的 Android APK，然后重新运行。")
+    return candidates[0]
+
+
 def build(archive, root, cache, home):
     if not zipfile.is_zipfile(archive):
         raise ValueError("请选择完整的 Windows 游戏 ZIP 压缩包。")
+    apk = paired_apk(archive)
+    extra = ["--apk", str(apk)] if apk else []
     root.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
     with (cache / "update.lock").open("a") as lock:
@@ -49,7 +80,7 @@ def build(archive, root, cache, home):
         print(f"本次构建目录：{run}")
         with tempfile.TemporaryDirectory(dir=run) as stage:
             subprocess.run([sys.executable, "-u", str(HERE / "port_pvz_mac.py"),
-                            "--zip", str(archive), "--universal", "--name", GAME_NAME,
+                            "--zip", str(archive), *extra, "--universal", "--name", GAME_NAME,
                             "--workdir", str(cache), "--out", stage, "--dmg"], check=True)
             image = Path(stage) / dmg.name
             subprocess.run(["hdiutil", "verify", str(image)], check=True, stdout=subprocess.DEVNULL)

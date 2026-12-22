@@ -17,9 +17,8 @@
     python3 port_pvz_mac.py --zip A.zip --apk B.APK --offline
 
 原理（详见 MIGRATION_NOTES.md）:
-  这类游戏是 Godot 4.7 + C#(.NET 9) 的导出产物。pck（游戏数据）与托管程序集都是跨平台的：
-  Windows 与 Android 两份包里的程序集，IL 逐字节相同（只差 PE machine / 时间戳 / MVID），
-  且 0 个 P/Invoke。所以"移植"= 用官方 macOS 引擎 + 修复图层显示的 pck + 自包含 .NET 运行时拼一个 .app。
+  0.35 使用 Godot 4.8 和 .NET 10。Windows 版使用 ReadyToRun，须使用同版 APK 中的
+  可移植程序集，配合 Windows PCK 和对应的桌面自包含运行时。0.34 仍可仅用 Windows ZIP。
 
   启动所需的补丁（已用最小复现实验证实）：
     程序集的 PE machine 要改成 AnyCPU(0x14C)。csc 会按 RID 写出 0x8664(x64)/0xAA64(arm64)，
@@ -75,7 +74,7 @@ NUGET_MIRRORS = [
 ]
 
 GAME_NAME = "植物大战僵尸杂交版"
-PACK_FORMAT_SUPPORTED = 4        # Godot 4.7 的 pck 目录格式
+PACK_FORMAT_SUPPORTED = 4        # Godot 4.7/4.8 的 pck 目录格式
 ENGINE_MIN = (4, 7, 0)           # 已实测验证过的引擎底线
 FRAMEWORK_FALLBACK = "9.0.17"    # 包内 runtimeconfig 缺失时的兜底
 
@@ -806,11 +805,15 @@ def dotnet_key(rid, version):
     return f"{rid}-{version}"
 
 
+def hostfxr_name(rid):
+    return "libhostfxr.so" if rid.startswith("linux-") else "libhostfxr.dylib"
+
+
 def prepare_dotnet(cache, rid, version, tfm, offline=False):
     """准备 .NET 运行时（自包含布局）：<cache>/netcore/<rid>-<ver>/{shared/host}"""
     root = os.path.join(cache, "netcore", dotnet_key(rid, version))
     fw = os.path.join(root, "shared", "Microsoft.NETCore.App", version)
-    fxr = os.path.join(root, "host", "fxr", version, "libhostfxr.dylib")
+    fxr = os.path.join(root, "host", "fxr", version, hostfxr_name(rid))
     manifest = os.path.join(fw, "Microsoft.NETCore.App.deps.json")
     if os.path.exists(fxr) and os.path.exists(manifest) and os.path.exists(os.path.join(fw, "System.Private.CoreLib.dll")):
         return root
@@ -837,22 +840,21 @@ def prepare_dotnet(cache, rid, version, tfm, offline=False):
             _extract_to(z, n, os.path.join(fw, os.path.basename(n)))
         for n in nats:
             base = os.path.basename(n)
-            target = os.path.join(root, "host", "fxr", version, "libhostfxr.dylib") if base == "libhostfxr.dylib"\
-                else os.path.join(fw, base)
+            target = fxr if base == hostfxr_name(rid) else os.path.join(fw, base)
             os.makedirs(os.path.dirname(target), exist_ok=True)
             _extract_to(z, n, target)
-            if not base.endswith((".dylib", ".h", ".a")):
+            if not base.endswith((".dylib", ".so", ".h", ".a")):
                 os.chmod(target, 0o755)
     # ---- host 包（apphost 等，libhostfxr 通常已在运行时包里，缺了再补） ----
     if not os.path.exists(fxr):
         host = download_via_mirrors(f"microsoft.netcore.app.host.{rid}", version, nupkg_dir, offline=offline)
         with zipfile.ZipFile(host) as z:
             for n in z.namelist():
-                if n.endswith("/libhostfxr.dylib") or n.endswith("/libhostpolicy.dylib"):
+                if n.endswith("/" + hostfxr_name(rid)) or n.endswith(("/libhostpolicy.dylib", "/libhostpolicy.so")):
                     os.makedirs(os.path.dirname(fxr), exist_ok=True)
                     _extract_to(z, n, fxr if "hostfxr" in n else os.path.join(fw, os.path.basename(n)))
     if not os.path.exists(fxr):
-        raise PortError("缺少 libhostfxr.dylib", cause=f"{fxr} 不存在",
+        raise PortError(f"缺少 {hostfxr_name(rid)}", cause=f"{fxr} 不存在",
                         fix="host 包内容异常，请检查网络/镜像返回的文件是否被篡改。")
     ok(f".NET 运行时就绪：{root}")
     return root
@@ -894,7 +896,8 @@ def transform_deps_json(deps, rid, fw_files):
     if rp_keys:
         old_rp = tgt.pop(rp_keys[0])
         win_natives = set(old_rp.get("native", {}))
-        old_rp["runtime"] = {n: {"assemblyVersion": "9.0.0.0", "fileVersion": f"{ver}.0"}
+        major = ver.split(".")[0]
+        old_rp["runtime"] = {n: {"assemblyVersion": f"{major}.0.0.0", "fileVersion": f"{ver}.0"}
                              for n in sorted(fw_files) if n.endswith(".dll")}
         old_rp["native"] = {n: {"fileVersion": f"{ver}.0"}
                             for n in sorted(fw_files) if not n.endswith(".dll")}
@@ -935,28 +938,54 @@ def patch_machine_anycpi(src_path, dst_path):
 
 def build_data_dir(zip_path, apk_path, found_zip, found_apk, dotnet_root, fw_version,
                    assembly_name, rid, workdir, verbose_flag=False):
-    """生成 <app>/Contents/Resources/data_<Assembly>_macos_<arch>"""
-    data_dir = os.path.join(workdir, f"data_{assembly_name}_macos_{godot_arch(rid)}")
+    """生成 macOS 或 Linux 的 Godot .NET 自包含数据目录。"""
+    platform_name = "linuxbsd" if rid.startswith("linux-") else "macos"
+    data_dir = os.path.join(workdir, f"data_{assembly_name}_{platform_name}_{godot_arch(rid)}")
     shutil.rmtree(data_dir, ignore_errors=True)
     os.makedirs(data_dir, exist_ok=True)
     zf = zipfile.ZipFile(zip_path)
     af = zipfile.ZipFile(apk_path) if apk_path and os.path.exists(apk_path) else None
     fw = framework_files(dotnet_root, fw_version)
-    fxr_src = os.path.join(dotnet_root, "host", "fxr", fw_version, "libhostfxr.dylib")
+    fxr_src = os.path.join(dotnet_root, "host", "fxr", fw_version, hostfxr_name(rid))
 
     # 1) 框架本体（拍平）+ 框架清单 + libhostfxr
     for n, src in fw.items():
         shutil.copy2(src, os.path.join(data_dir, n))
-    shutil.copy2(fxr_src, os.path.join(data_dir, "libhostfxr.dylib"))
-    verbose(verbose_flag, f"框架文件 {len(fw)} 个 + libhostfxr.dylib")
+    shutil.copy2(fxr_src, os.path.join(data_dir, hostfxr_name(rid)))
+    verbose(verbose_flag, f"框架文件 {len(fw)} 个 + {hostfxr_name(rid)}")
 
+    if not found_zip.get("deps") or not found_zip.get("runtimeconfig"):
+        raise PortError(
+            "Windows 包里缺少 .NET 装配信息",
+            cause=f"deps.json: {found_zip.get('deps')!r}\nruntimeconfig.json: {found_zip.get('runtimeconfig')!r}",
+            fix="标准 Godot .NET Windows 导出应包含 data_<名字>_windows_x86_64/ 目录，内存 "
+                "{Assembly}.dll/.deps.json/.runtimeconfig.json。请确认下载的是完整导出包。",
+        )
+    # 0.35 Windows uses ReadyToRun for the game and dependencies. Use the
+    # corresponding pure IL exports from Android with the desktop runtime.
+    deps = read_json_member(zf, found_zip["deps"], "deps.json")
+    portable = {}
+    if int(fw_version.split(".")[0]) >= 10:
+        if not af or not found_apk.get("deps"):
+            raise PortError("此版本需要配套 APK", cause="Windows 版含平台专用代码。",
+                            fix="请使用 --apk 指定同一版本的 Android 包。")
+        android = read_json_member(af, found_apk["deps"], "APK deps.json")
+        if {k for k in deps["libraries"] if not k.startswith("runtimepack.")} != {
+                k for k in android["libraries"] if not k.startswith("runtimepack.")}:
+            raise PortError("APK 与 Windows 的托管依赖不匹配")
+        folder = os.path.dirname(found_apk["deps"])
+        portable = {os.path.basename(n): n for n in found_apk["android_dlls"]
+                    if os.path.dirname(n) == folder}
+        portable["GodotSharp.dll"] = folder + "/GodotSharp.dll"
+        if assembly_name + ".dll" not in portable:
+            raise PortError("APK 缺少游戏程序集")
     # 2) 游戏程序集（APK 里 RID 专属那份；机器码改 AnyCPU）+ 依赖清单/运行时配置
     dll_member, src_zf, source = None, None, "Windows 包"
     if af is not None and found_apk.get("android_dlls"):
         cands = [n for n in found_apk["android_dlls"]
                  if os.path.basename(n).lower() == (assembly_name + ".dll").lower()]
         if cands:
-            dll_member = cands[0]
+            dll_member = portable.get(assembly_name + ".dll", cands[0])
             src_zf, source = af, "APK"
     if dll_member is None and found_zip.get("publish_dlls"):
         cands = [n for n in found_zip["publish_dlls"] if os.path.basename(n).lower() ==
@@ -978,14 +1007,6 @@ def build_data_dir(zip_path, apk_path, found_zip, found_apk, dotnet_root, fw_ver
     ok(f"程序集 {os.path.basename(dll_member)}（{source}）PE machine "
        f"0x{old_machine:04x} → 0x014c (AnyCPU)")
 
-    if not found_zip.get("deps") or not found_zip.get("runtimeconfig"):
-        raise PortError(
-            "Windows 包里缺少 .NET 装配信息",
-            cause=f"deps.json: {found_zip.get('deps')!r}\nruntimeconfig.json: {found_zip.get('runtimeconfig')!r}",
-            fix="标准 Godot .NET Windows 导出应包含 data_<名字>_windows_x86_64/ 目录，内存 "
-                "{Assembly}.dll/.deps.json/.runtimeconfig.json。请确认下载的是完整导出包。",
-        )
-    deps = read_json_member(zf, found_zip["deps"], "deps.json")
     new_deps, win_natives = transform_deps_json(deps, rid, fw)
     with open(os.path.join(data_dir, assembly_name + ".deps.json"), "w") as fh:
         json.dump(new_deps, fh, indent=2)
@@ -993,9 +1014,24 @@ def build_data_dir(zip_path, apk_path, found_zip, found_apk, dotnet_root, fw_ver
     with open(os.path.join(data_dir, assembly_name + ".runtimeconfig.json"), "w") as fh:
         json.dump(runtimeconfig, fh, indent=2)
 
-    # 3) GodotSharp + 第三方托管依赖（沿用 Windows publish 里的文件，纯 IL 跨平台）
     copied = 0
-    for member in found_zip.get("publish_dlls", []):
+    # 3) For ReadyToRun exports copy only the manifest's app dependencies.
+    if portable:
+        target = deps["targets"][deps["runtimeTarget"]["name"]]
+        for key, lib in target.items():
+            if key.startswith("runtimepack."):
+                continue
+            for asset in lib.get("runtime", {}):
+                name = os.path.basename(asset)
+                if name == assembly_name + ".dll":
+                    continue
+                if name not in portable or portable[name] not in af.namelist():
+                    raise PortError("APK 缺少托管依赖", cause=name)
+                stream_member_to_file(af, portable[name], os.path.join(data_dir, name))
+                copied += 1
+    # Older versions have portable Windows DLLs.
+    windows_dlls = [] if portable else found_zip.get("publish_dlls", [])
+    for member in windows_dlls:
         base = os.path.basename(member)
         if "/" in member[len(found_zip["publish_dir"]):][1:]:      # 跳过 cs/ja/... 本地化资源
             continue
@@ -1062,7 +1098,25 @@ def validate_assets(deps, data_dir, rid):
 # 组装 .app
 # --------------------------------------------------------------------------------------
 
-def write_info_plist(path, exe, display_name, bundle_id, version, minos="12.0"):
+def install_engine(template, dest, arch, universal):
+    # Godot 4.8 ships separate release binaries. Earlier templates use a fat Mach-O.
+    folder = os.path.join(template, "Contents", "MacOS")
+    wanted = ["arm64", "x86_64"] if universal else [arch]
+    files = [os.path.join(folder, "godot_macos_release." + a) for a in wanted]
+    if all(os.path.isfile(f) for f in files):
+        if universal:
+            subprocess.run(["lipo", "-create", *files, "-output", dest], check=True)
+        else:
+            shutil.copy2(files[0], dest)
+    else:
+        shutil.copy2(template_binary(template), dest)
+    actual = subprocess.check_output(["lipo", "-archs", dest], text=True).split()
+    if not set(wanted).issubset(actual):
+        raise PortError("引擎缺少所需架构", cause=f"{wanted} / {actual}")
+    os.chmod(dest, 0o755)
+
+
+def write_info_plist(path, exe, display_name, bundle_id, version, minos="12.0", split_min=False):
     plist = {
         "CFBundleDevelopmentRegion": "zh_CN",
         "CFBundleExecutable": exe,
@@ -1081,6 +1135,8 @@ def write_info_plist(path, exe, display_name, bundle_id, version, minos="12.0"):
         "NSHighResolutionCapable": True,
         "NSSupportsAutomaticGraphicsSwitching": True,
     }
+    if split_min:
+        plist["LSMinimumSystemVersionByArchitecture"] = {"arm64": "13.0", "x86_64": "12.0"}
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as fh:
         plistlib.dump(plist, fh)
@@ -1194,12 +1250,14 @@ def smoke_test(app, exe, display_name, cache, seconds=90, env=None):
                      ("SHADER ERROR:", "shader_error")):
         if sig in seen:
             signals.append(key)
+    if any(k in seen for k in ("SCRIPT ERROR:", "Unhandled exception", "USER ERROR:")):
+        signals.append("game_error")
     if any(k in seen for k in ("user://Csharp/save.res", "[ModManager]", "[Loading] loaded",
                                "Full gameplay resources ready")):
         signals.append("game_code_running")
     started = "Godot Engine v" in seen
     passed = (started and exit_code == 0 and "game_code_running" in signals
-              and not {"bad_entrypoint", "no_framework", "shader_error"}.intersection(signals))
+              and not {"bad_entrypoint", "no_framework", "shader_error", "game_error"}.intersection(signals))
     return {"passed": passed, "started": started, "signals": signals, "stdout": out_path,
             "log": out_path, "exit": exit_code, "seconds": round(time.monotonic() - started_at, 1),
             "log_excerpt": "\n".join(seen.strip().splitlines()[-14:])}
@@ -1247,7 +1305,7 @@ def detect_arch():
 
 
 def check_tools():
-    missing = [t for t in ("codesign", "plutil", "curl") if shutil.which(t) is None]
+    missing = [t for t in ("codesign", "plutil", "curl", "lipo") if shutil.which(t) is None]
     if missing:
         raise PortError("缺少系统工具", cause="找不到：" + ", ".join(missing),
                         fix="安装 Xcode Command Line Tools：xcode-select --install")
@@ -1264,7 +1322,7 @@ def guess_name_and_version(zip_path, pck_name):
     base = os.path.basename(zip_path)
     base = re.sub(r"\.(zip|ZIP)$", "", base)
     name = re.sub(r"\d+\.\d+(\.\d+)*.*$", "", base).strip(" -_") or "PVZ Hybrid"
-    if re.fullmatch(r"PvzHybrid-Windows-v\d+(?:\.\d+)+", base, re.I):
+    if base.startswith(GAME_NAME) or re.fullmatch(r"PvzHybrid-Windows-v\d+(?:\.\d+)+", base, re.I):
         name = GAME_NAME
     return name, ver
 
@@ -1276,7 +1334,7 @@ def main():
         epilog="示例：\n  python3 port_pvz_mac.py --inspect --zip 0.29.zip --apk 0.29.APK\n"
                "  python3 port_pvz_mac.py --zip 0.29.zip --apk 0.29.APK\n")
     ap.add_argument("--zip", help="Windows 版导出 zip")
-    ap.add_argument("--apk", help="同版本 Android APK（提供 arm64 游戏程序集；缺失时可只靠 zip 兜底）")
+    ap.add_argument("--apk", help="同版本 Android APK（0.35 构建必需）")
     ap.add_argument("--inspect", action="store_true", help="只分析包，不打包")
     ap.add_argument("--out", default=None, help="输出目录（默认：输入文件所在目录）")
     ap.add_argument("--workdir", default=None, help="工作/缓存目录（默认：<输出目录>/.pvzport）")
@@ -1351,7 +1409,7 @@ def main():
 
    挂载：open '{dmg}'
    对方：把 app 拖进「应用程序」→ 复制完成后从「应用程序」启动（未公证）
-   要求：{arch_note}，macOS 12+；无需任何额外依赖""")
+   要求：{arch_note}，系统版本要求见安装指南；无需任何额外依赖""")
             return
         phase("0. 环境检查")
         for p, label in ((args.zip, "--zip"), (args.apk, "--apk")):
@@ -1392,11 +1450,11 @@ def main():
         if pck["format"] > PACK_FORMAT_SUPPORTED:
             die(PortError("pck 目录格式比本脚本支持的更新",
                           cause=f"pck format={pck['format']} > 支持上限 {PACK_FORMAT_SUPPORTED}",
-                          fix="这是新引擎（>4.7）导出的包：需确认 Godot 的数据目录/hostfxr 规则是否变化，"
+                          fix="这是新格式的导出包：需确认 Godot 的数据目录/hostfxr 规则是否变化，"
                               "并同步更新脚本常量 PACK_FORMAT_SUPPORTED / ENGINE_MIN。"))
-        if pck["version_tuple"][:2] != (4, 7):
-            warn(f"引擎版本 {pck['version']} 与实测验证过的 4.7.x 不同，"
-                 f"将按 4.7 的规则尝试（失败时请把日志发我）。")
+        if pck["version_tuple"][:2] not in ((4, 7), (4, 8)):
+            warn(f"引擎版本 {pck['version']} 与已验证的 4.7/4.8 不同，"
+                 f"将按 4.8 的规则尝试（失败时请把日志发我）。")
         if not found_zip.get("deps") or not found_zip.get("runtimeconfig"):
             die(PortError("Windows 包不像 Godot .NET 导出",
                           cause=f"deps.json={found_zip.get('deps')!r} runtimeconfig.json={found_zip.get('runtimeconfig')!r}",
@@ -1469,8 +1527,7 @@ def main():
             odata = build_data_dir(args.zip, args.apk, found_zip, found_apk or {}, other_root,
                                    fw_version, assembly_name, other, cache, args.verbose)
             shutil.move(odata, os.path.join(res_dir, os.path.basename(odata)))
-        shutil.copy2(template_binary(engine_app), os.path.join(macos_dir, args.exe))
-        os.chmod(os.path.join(macos_dir, args.exe), 0o755)
+        install_engine(engine_app, os.path.join(macos_dir, args.exe), arch, args.universal)
         pck_dst = os.path.join(res_dir, f"{args.exe}.pck")
         stream_member_to_file(zipfile.ZipFile(args.zip), found_zip["pck"], pck_dst)
         icon = os.path.join(INSTALLER_DIR, "Game.icns")
@@ -1481,7 +1538,8 @@ def main():
         with open(os.path.join(build, "Contents", "PkgInfo"), "w") as fh:
             fh.write("APPL????")
         write_info_plist(os.path.join(build, "Contents", "Info.plist"), args.exe, name,
-                         "com.pvzhybrid." + re.sub(r"[^a-z0-9]", "", args.exe.lower()), version)
+                         "com.pvzhybrid." + re.sub(r"[^a-z0-9]", "", args.exe.lower()), version,
+                         split_min=pck["version_tuple"][:2] == (4, 8))
         try:
             patched = patch_mac_pck(pck_dst)
         except (ValueError, struct.error) as exc:

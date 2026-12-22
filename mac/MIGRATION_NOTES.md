@@ -1,5 +1,17 @@
 # 植物大战僵尸杂交版 ： Windows/Android 导出包 → macOS .app 迁移笔记
 
+## v0.35 构建变化
+
+Windows 版改用 Godot 4.8.0 和 .NET 10.0.11，包含平台相关的 ReadyToRun 代码。新版桌面包改从同版 APK 提取游戏及其托管依赖，继续使用 Windows 的 PCK 和桌面运行配置。Mac 端需用 `lipo` 合并 4.8 模板中独立的 arm64 与 x86_64 文件。Apple Silicon 目标为 macOS 13，Intel 目标为 macOS 12。
+
+在 `mac/` 中双击 `更新游戏.command` 或执行以下命令。以下旧版记录中的单 ZIP 用法仅针对旧版。
+
+```bash
+python3 port_pvz_mac.py --zip PvzHybrid-Windows-v0.35.zip --apk PvzHybrid-Android-v0.35.apk --universal --dmg
+```
+
+## 早期版本记录
+
 > 交付物（都在本目录）：
 > - **`port_pvz_mac.py`** ： 一键脚本：输入同版本的 Windows 导出 zip + Android APK，输出可双击的 `.app`（含启动自测、DMG 打包与针对性报错）。
 > - **`stability_test.py`** ： 稳定性自测：反复冷启动 + 长时挂机 + 断网启动，统计成功率并抓崩溃报告。

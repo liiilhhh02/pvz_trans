@@ -19,13 +19,13 @@ An unofficial port. Play on Mac and Linux without a Windows VM.
 
 ## Downloads
 
-| Platform | v0.34 | Install guide (Chinese) |
+| Platform | v0.35 | Install guide (Chinese) |
 |---|---|---|
-| macOS 12+ (Intel / Apple Silicon) | [DMG · 447 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg) | [Installation and first launch](mac/README.md) |
-| Linux x86_64 (glibc ≥ 2.31) | [ZIP · 352 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip) | [Run or build](linux/README.md) |
+| macOS (Intel 12+ / Apple Silicon 13+) | [DMG · 452 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-macOS-universal-v0.35.dmg) | [Installation and first launch](mac/README.md) |
+| Linux x86_64 (glibc ≥ 2.34) | [ZIP · 358 MiB](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-linux-x86_64-v0.35.zip) | [Run or build](linux/README.md) |
 | iPhone (iOS 16+) | [Build it yourself](ios/README.md) | Requires a Mac, Xcode, Apple ID and reconstructed Godot project |
 
-[Original Windows / Android builds](https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34) · [SHA256 checksums](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/SHA256SUMS.txt) · [Other versions](https://github.com/liiilhhh02/pvz_trans/releases)
+[Original Windows / Android builds](https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.35) · [SHA256 checksums](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/SHA256SUMS.txt) · [Other versions](https://github.com/liiilhhh02/pvz_trans/releases)
 
 ### Quick start
 
@@ -33,11 +33,11 @@ An unofficial port. Play on Mac and Linux without a Windows VM.
 - **Linux:** Extract the ZIP and run `./PvzHybrid.x86_64`. Keep the PCK and data folder next to it.
 - **iPhone:** Sign the app yourself; no prebuilt IPA is available. A free Apple ID requires [renewal every 7 days](ios/README.md#证书与续签).
 
-The Mac and Linux packages include Godot and .NET. For custom builds, use the original PCK and assembly from the same game version.
+The Mac and Linux packages include Godot and .NET. To build v0.35, use the matching Windows ZIP and Android APK.
 
-### Web tools
+### Web tools (v0.34)
 
-Launch with Python 3 and use them in your browser.
+Compatibility with v0.35 is unverified. Back up your saves before editing. Launch with Python 3 and use them in your browser.
 
 | Tool | Download |
 |---|---|
@@ -48,13 +48,13 @@ Launch with Python 3 and use them in your browser.
 
 ## Platform status
 
-- macOS: v0.34 includes a shader patch for [missing animation layers](https://github.com/liiilhhh02/pvz_trans/issues/2) and passed a launch smoke test. Occasional startup crashes were reported in v0.30.
-- Linux: v0.34 completed level 1-1 and reached [1-2](docs/linux-gameplay.webp) on a Linux cloud machine (Mesa software OpenGL).
-- iPhone: v0.30 was installed and run on a physical device. v0.34 has not been retested. The mod editor and simulator are not supported.
+- macOS: v0.35 includes a shader patch for [missing animation layers](https://github.com/liiilhhh02/pvz_trans/issues/2) and passed launch tests on Apple Silicon and under Rosetta. Occasional startup crashes were reported in v0.30.
+- Linux: v0.35 passed a startup and resource loading test on Ubuntu 22.04 with Mesa software rendering. v0.34 completed level 1-1 and reached [1-2](docs/linux-gameplay.webp) on a Linux cloud machine (Mesa software OpenGL).
+- iPhone: v0.30 was installed and run on a physical device. v0.35 has not been tested. The mod editor and simulator are not supported.
 
 ## How it works
 
-Runs the original PCK and IL assembly with Godot 4.7 and .NET. Desktop uses CoreCLR; iOS uses NativeAOT. The Mac port marks the assembly as AnyCPU and patches animation-layer visibility in a copy of the PCK.
+Desktop v0.35 uses the Windows PCK, portable assemblies from the Android APK, Godot 4.8 and .NET 10. Desktop uses CoreCLR; iOS uses NativeAOT. The Mac port marks the assembly as AnyCPU and patches animation-layer visibility in a copy of the PCK.
 
 [Mac migration notes](mac/MIGRATION_NOTES.md) · [Linux build](linux/README.md#构建) · [iOS implementation](ios/README.md#实现说明)
 

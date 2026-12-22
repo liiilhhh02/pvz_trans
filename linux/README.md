@@ -2,9 +2,21 @@
 
 [项目首页](../README.md) · [运行要求](#运行) · [自行构建](#构建) · [存档位置](../web-tools/README.md#存档位置)
 
-使用 x86_64 Linux 和 glibc 2.31 或更高版本，可下载 [PvzHybrid-linux-x86_64-v0.34.zip](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip)。解压后在包含 `PvzHybrid.x86_64` 的目录中执行 `./PvzHybrid.x86_64`。请保留同目录的 pck 和数据文件夹。v0.34 已在 Linux 云机（Mesa OpenGL 软件渲染）通关 1-1、进入 1-2。
+使用 x86_64 Linux 和 glibc 2.34 或更高版本，下载 [PvzHybrid-linux-x86_64-v0.35.zip](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-linux-x86_64-v0.35.zip)。解压后运行 `./PvzHybrid.x86_64`。请保留同目录的 PCK 和数据文件夹。
+
+v0.35 在 Ubuntu 22.04 x86_64 容器中通过启动与资源加载测试，使用 Xvfb 和 Mesa llvmpipe 软件渲染。未做实体显卡和关卡通关测试。在线功能需要系统 CA 证书。
 
 ## 构建
+
+v0.35 的 Windows DLL 使用 ReadyToRun。请准备同版本 Windows ZIP、Android APK 和 [Godot 4.8 stable 的 Mono 导出模板](https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_mono_export_templates.tpz)。在仓库根目录运行以下命令，脚本会按需获取 .NET 10 Linux 运行时。
+
+```bash
+python3 linux/package_linux.py --zip PvzHybrid-Windows-v0.35.zip \
+  --apk PvzHybrid-Android-v0.35.apk --templates Godot_v4.8-stable_mono_export_templates.tpz \
+  --out dist/PvzHybrid-linux-x86_64-v0.35.zip
+```
+
+### 旧版 0.30 / 0.34 构建记录
 
 和 iOS 使用同样的两份输入：原版 IL 程序集和原版 pck。区别是桌面 Linux 允许 JIT，不需要 NativeAOT，CLR 直接运行原版程序集，行为和 Windows 一致。
 
@@ -44,7 +56,7 @@ cd build/linux
 
 - x86_64，glibc 2.31 及以上
 - X11 或 Wayland，显卡驱动支持 Vulkan 或 OpenGL
-- 输出目录约 666MB
+- 解压后请预留至少 1 GB 空间
 
 打包分发：
 

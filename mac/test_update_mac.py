@@ -48,3 +48,17 @@ class UpdateTests(unittest.TestCase):
         ), self.assertRaises(subprocess.CalledProcessError):
             update.build(archive, self.home / "builds", self.home / "cache", self.home)
         backup.assert_not_called()
+
+    def test_find_matching_apk(self):
+        archive = self.home / "PvzHybrid-Windows-v0.35.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("game0.35.0.Csharp.pck", "")
+        (self.home / "Game0.34.APK").touch()
+        with self.assertRaises(ValueError):
+            update.paired_apk(archive)
+        apk = self.home / "植物大战僵尸杂交版发布版0.35.APK"
+        apk.touch()
+        self.assertEqual(update.paired_apk(archive), apk)
+        (self.home / "PvzHybrid-Android-v0.35.apk").touch()
+        with self.assertRaises(ValueError):
+            update.paired_apk(archive)

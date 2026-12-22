@@ -58,6 +58,7 @@ class PackagingTests(unittest.TestCase):
         for code, output, expected in [(0, b"user://unrelated", False),
                                        (1, b"[ModManager] ready", False),
                                        (0, b"[ModManager] ready\nSHADER ERROR:", False),
+                                       (0, b"[ModManager] ready\nSCRIPT ERROR: failed", False),
                                        (0, b"Full gameplay resources ready", True)]:
             with self.subTest(code=code, output=output), patch.object(subprocess, "run", run):
                 result = port.smoke_test(".", "game", "Game", self.cache)
@@ -135,3 +136,20 @@ class PackagingTests(unittest.TestCase):
             port.main()
         ensure.assert_not_called()
         self.assertTrue(archive.exists())
+
+    def test_split_engine_requires_both_architectures(self):
+        folder = self.cache / "Contents/MacOS"
+        folder.mkdir(parents=True)
+        (folder / "godot_macos_release.arm64").touch()
+        with patch.object(subprocess, "check_output", return_value="arm64"), self.assertRaises(port.PortError):
+            port.install_engine(self.cache, self.cache / "game", "arm64", True)
+
+    def test_net10_runtime(self):
+        runtime = "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.11"
+        key = ".NETCoreApp,Version=v10.0/win-x64"
+        deps = {"runtimeTarget": {"name": key}, "targets": {key: {runtime: {}}},
+                "libraries": {runtime: {}}}
+        result, _ = port.transform_deps_json(deps, "linux-x64", ["System.dll", "libcoreclr.so"])
+        target = result["targets"][result["runtimeTarget"]["name"]]
+        self.assertEqual(next(iter(target.values()))["runtime"]["System.dll"]["assemblyVersion"], "10.0.0.0")
+        self.assertEqual(port.hostfxr_name("linux-x64"), "libhostfxr.so")
