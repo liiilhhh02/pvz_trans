@@ -168,14 +168,15 @@ Windows 与 Android 两份 dll 逐字节只差 21 字节（其中 machine 2 字�
 1. **只取需要的那一部分**：导出模板是 1.2 GB 的 `.tpz`（zip），脚本先 range 取尾部读中央目录，再按偏移只抓 `templates/macos.zip`（约 123 MB）；
 2. **签名 URL 会过期**（几分钟），所以每 ~4.5 分钟重新取一次 302，并 `-C` 续传；
 3. **.NET 运行时用 NuGet 镜像**：`microsoft.netcore.app.runtime.<rid>` + `microsoft.netcore.app.host.<rid>`，版本必须等于游戏 `runtimeconfig.json` 里 `includedFrameworks` 的版本；
-4. 全部落在缓存目录（默认 `<输出目录>/.pvzport`），重跑复用，可离线搬运。
+4. 缓存目录默认为 `<输出目录>/.pvzport`。`--offline` 可以使用已展开的框架或缓存的运行时 nupkg。只有遇到压缩方法 9 才需要 `inflate64`，离线模式不会调用 pip。游戏启动后的版本检查由游戏本身控制。
+5. `--clean` 仅清理工作目录下的 `engine`、`netcore` 和 `pydeps` 三个依赖目录。请将 `--workdir` 指向专用缓存目录。
 
 ---
 
 ## 7. 怎么验证（不要只看"能打开"）
 
 1. **静态断言**（脚本已内置）：程序集 machine == `0x14c`、框架文件齐全、`pck` 大小与 zip 内条目一致、`deps.json` 合法 JSON。
-2. **启动冒烟**（脚本已内置 `smoke_test`）：拉起 `.app`，同时看子进程 stdout 与游戏自己的 `user://logs/godot.log`，按下面这张表判读：
+2. **启动冒烟**（脚本已内置 `smoke_test`）：在临时 HOME 中启动游戏，使用 `--verbose --quit-after 180`，让引擎自行退出。以本次 `smoke_stdout.log` 为准。需要检测到引擎和游戏代码输出，且退出码为 0。超时、着色器编译报错、框架或入口点失败会阻止打包。`--dmg-only` 同样验证签名和启动结果。`--no-smoke` 只跳过启动测试。
 
 | 日志特征 | 含义 |
 |---|---|
@@ -241,7 +242,7 @@ Windows 与 Android 两份 dll 逐字节只差 21 字节（其中 machine 2 字�
 ### 一个值得记下的假阴性（踩过的坑）
 冒烟自测最初**误报失败**：游戏的 `user://logs/godot.log` 是**追加写**的（历史会话内容留在文件里），
 我把整个文件读进来判读，于是"上一轮故意打坏时的报错"被当成本次的错误。
-修法：启动前记录文件偏移，只读本次新增的增量（脚本里已实现），并优先采信子进程 stdout。
+现行脚本为每次自测创建独立的临时用户目录，只读取当前子进程的标准输出和错误输出。
 **教训：判读日志一定要按"本次运行产生的增量"，否则会得到随机的假阴性。**
 
 另外，自测时给引擎加了 `--verbose`：日志里出现 `Found hostfxr:` / `.NET: hostfxr initialized` 这两行，
@@ -284,7 +285,7 @@ DMG 的回路也实测过：挂载 → 卷内 `codesign --verify --strict` 通�
 ```bash
 python3 stability_test.py --app "../pvz/植物大战僵尸杂交版.app" --runs 8 --long 600 --no-network
 ```
-判据：每轮启动后日志里出现游戏自身逻辑的输出（`ModManager` / 存档 / 资源加载）即算通过；
+冷启动和断网启动按第 7 节的自测规则判定，
 并统计 `~/Library/Logs/DiagnosticReports` 里新增的 `.ips` 崩溃报告。实测结果（0.30 交付包）：
 
 | 项目 | 结果 |
@@ -299,7 +300,7 @@ python3 stability_test.py --app "../pvz/植物大战僵尸杂交版.app" --runs 
   当时正在加载战斗资源）；本次 10 轮连续测试**没有复现**，推测与"反复强杀进程 + 极短时间连续启动"
   这种非正常使用方式有关。真机长时间游玩（点进关卡打几局）仍需人工验证。
 - 长跑日志末尾的 `Pages in use exist at exit` / `libc++abi: ... mutex lock failed` 之类是
-  **被 SIGTERM 强杀时的收尾噪声**（脚本自测也会强杀），不是运行期故障。
+  **被 SIGTERM 强杀时的收尾噪声**（仅长跑结束时主动终止进程），不是运行期故障。
 - 强杀过的下一次启动会打一条 `[ModManager] 上次 Mod 加载未完成…零 Mod 安全模式` 警告，正常退出一次即消失。
 
 ## 14. 文件清单

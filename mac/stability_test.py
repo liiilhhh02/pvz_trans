@@ -8,7 +8,7 @@
     python3 stability_test.py --app "..." --runs 5 --no-network    # 额外一次"断网"启动
     python3 stability_test.py --app "..." --runs 1 --no-crashes    # 不统计崩溃报告
 
-判据：每轮启动后若日志里出现游戏自身逻辑的输出（ModManager/存档/资源加载等）即算通过；
+判据：每轮启动后若日志里出现游戏自身逻辑的输出（ModManager/存档/资源加载等）并正常退出才算通过，
       并统计 ~/Library/Logs/DiagnosticReports 里本轮新增的 .ips 崩溃报告。
 """
 import argparse
@@ -70,9 +70,9 @@ def main():
     ap = argparse.ArgumentParser(description="对 .app 做启动/长时间稳定性自测")
     ap.add_argument("--app", required=True, help=".app 路径")
     ap.add_argument("--exe", default="pvzhybrid")
-    ap.add_argument("--name", default=None, help="游戏显示名（用来自查 user:// 日志；默认取 .app 名）")
+    ap.add_argument("--name", default=None, help="游戏显示名（默认取 .app 名）")
     ap.add_argument("--runs", type=int, default=10, help="冷启动轮数（默认 10）")
-    ap.add_argument("--seconds", type=int, default=35, help="单轮最长等待秒数")
+    ap.add_argument("--seconds", type=int, default=90, help="单轮最长等待秒数")
     ap.add_argument("--interval", type=float, default=2.0, help="轮次间隔秒数")
     ap.add_argument("--long", type=int, default=0, help="额外做一次 N 秒的挂机长跑（0=不做）")
     ap.add_argument("--no-network", action="store_true", help="额外做一次「断网」启动（代理指向死端口）")
@@ -92,7 +92,7 @@ def main():
     for i in range(1, args.runs + 1):
         t0 = time.time()
         v = pack.smoke_test(app, exe, name, cache, seconds=args.seconds)
-        good = ("game_code_running" in v["signals"]) or ("hostfxr_initialized" in v["signals"])
+        good = v["passed"]
         results.append(good)
         flag = "OK  " if good else "FAIL"
         print(f"[{i:>2}/{args.runs}] {flag} {time.time()-t0:5.1f}s  signals={v['signals']}")
@@ -108,7 +108,7 @@ def main():
                     "all_proxy": "socks5://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
                     "HTTPS_PROXY": "http://127.0.0.1:9"})
         v = pack.smoke_test(app, exe, name, cache, seconds=args.seconds, env=env)
-        good = ("game_code_running" in v["signals"]) or ("hostfxr_initialized" in v["signals"])
+        good = v["passed"]
         results.append(good)
         print(f"[断网] {'OK  ' if good else 'FAIL'} signals={v['signals']}")
 

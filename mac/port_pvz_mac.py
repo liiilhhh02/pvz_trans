@@ -74,6 +74,7 @@ NUGET_MIRRORS = [
     "https://api.nuget.org/v3-flatcontainer",
 ]
 
+GAME_NAME = "植物大战僵尸杂交版"
 PACK_FORMAT_SUPPORTED = 4        # Godot 4.7 的 pck 目录格式
 ENGINE_MIN = (4, 7, 0)           # 已实测验证过的引擎底线
 FRAMEWORK_FALLBACK = "9.0.17"    # 包内 runtimeconfig 缺失时的兜底
@@ -146,7 +147,7 @@ def die(err: PortError):
 # 依赖自举（inflate64：这类包的 zip 用的是 deflate64/method 9，系统 unzip 不支持）
 # --------------------------------------------------------------------------------------
 
-def ensure_inflate64(cache: str) -> None:
+def ensure_inflate64(cache: str, offline=False) -> None:
     """确保能用 inflate64 解 deflate64(method 9)。缺失时静默装进缓存目录，不污染系统环境。"""
     global inflate64
     if inflate64 is not None:
@@ -160,6 +161,9 @@ def ensure_inflate64(cache: str) -> None:
         return
     except ImportError:
         pass
+    if offline:
+        raise PortError("离线模式缺少 inflate64", cause="输入包使用了 Deflate64 压缩",
+                        fix=f"请预先把 inflate64 安装到 {pydeps} 或当前 Python 环境。")
     info("缺少 inflate64（解 deflate64 压缩的 zip 用），正在装到缓存目录…")
     os.makedirs(pydeps, exist_ok=True)
     try:
@@ -584,12 +588,15 @@ def fetch_ranges(url, offset, size, dest, log_prefix="", timeout_keep=280, chunk
     return dest
 
 
-def download_via_mirrors(package, version, dest_dir):
+def download_via_mirrors(package, version, dest_dir, offline=False):
     """从 NuGet 镜像下载 package.version，返回本地 nupkg 路径。"""
     fname = f"{package}.{version}.nupkg"
     dest = os.path.join(dest_dir, fname)
     if os.path.exists(dest) and os.path.getsize(dest) > 1 << 20:
         return dest
+    if offline:
+        raise PortError("离线模式缺少 .NET 运行时包", cause=dest,
+                        fix="请把对应版本的完整 nupkg 放到上述路径。")
     last_err = []
     for base in NUGET_MIRRORS:
         url = f"{base}/{package}/{version}/{fname}"
@@ -807,20 +814,11 @@ def prepare_dotnet(cache, rid, version, tfm, offline=False):
     manifest = os.path.join(fw, "Microsoft.NETCore.App.deps.json")
     if os.path.exists(fxr) and os.path.exists(manifest) and os.path.exists(os.path.join(fw, "System.Private.CoreLib.dll")):
         return root
-    if offline:
-        raise PortError(
-            "离线模式下缺少 .NET 运行时",
-            cause=f"需要目录：{fw} 与 {fxr}",
-            fix="联网时重跑本脚本即可自动下载（国内镜像很快），或手动放置以下两个 nupkg 到 "
-                f"{os.path.join(cache, 'netcore')}：\n"
-                f"  microsoft.netcore.app.runtime.{rid}.{version}.nupkg\n"
-                f"  microsoft.netcore.app.host.{rid}.{version}.nupkg",
-        )
     os.makedirs(root, exist_ok=True)
     nupkg_dir = os.path.join(cache, "netcore")
     os.makedirs(nupkg_dir, exist_ok=True)
     # ---- 运行时包（框架本体） ----
-    pack = download_via_mirrors(f"microsoft.netcore.app.runtime.{rid}", version, nupkg_dir)
+    pack = download_via_mirrors(f"microsoft.netcore.app.runtime.{rid}", version, nupkg_dir, offline=offline)
     with zipfile.ZipFile(pack) as z:
         lib_prefix = f"runtimes/{rid}/lib/{tfm}/"
         nat_prefix = f"runtimes/{rid}/native/"
@@ -836,23 +834,23 @@ def prepare_dotnet(cache, rid, version, tfm, offline=False):
             )
         os.makedirs(fw, exist_ok=True)
         for n in libs:
-            shutil.copy2(_extract_to(z, n), os.path.join(fw, os.path.basename(n)))
+            _extract_to(z, n, os.path.join(fw, os.path.basename(n)))
         for n in nats:
             base = os.path.basename(n)
             target = os.path.join(root, "host", "fxr", version, "libhostfxr.dylib") if base == "libhostfxr.dylib"\
                 else os.path.join(fw, base)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(_extract_to(z, n), target)
+            _extract_to(z, n, target)
             if not base.endswith((".dylib", ".h", ".a")):
                 os.chmod(target, 0o755)
     # ---- host 包（apphost 等，libhostfxr 通常已在运行时包里，缺了再补） ----
     if not os.path.exists(fxr):
-        host = download_via_mirrors(f"microsoft.netcore.app.host.{rid}", version, nupkg_dir)
+        host = download_via_mirrors(f"microsoft.netcore.app.host.{rid}", version, nupkg_dir, offline=offline)
         with zipfile.ZipFile(host) as z:
             for n in z.namelist():
                 if n.endswith("/libhostfxr.dylib") or n.endswith("/libhostpolicy.dylib"):
                     os.makedirs(os.path.dirname(fxr), exist_ok=True)
-                    shutil.copy2(_extract_to(z, n), fxr if "hostfxr" in n else os.path.join(fw, os.path.basename(n)))
+                    _extract_to(z, n, fxr if "hostfxr" in n else os.path.join(fw, os.path.basename(n)))
     if not os.path.exists(fxr):
         raise PortError("缺少 libhostfxr.dylib", cause=f"{fxr} 不存在",
                         fix="host 包内容异常，请检查网络/镜像返回的文件是否被篡改。")
@@ -860,13 +858,9 @@ def prepare_dotnet(cache, rid, version, tfm, offline=False):
     return root
 
 
-def _extract_to(zf, name):
-    """把 zip 成员解到临时文件，返回路径。"""
-    d = tempfile.mkdtemp(prefix="pvzport.")
-    out = os.path.join(d, os.path.basename(name))
-    with zf.open(name) as src, open(out, "wb") as dst:
+def _extract_to(zf, name, dest):
+    with zf.open(name) as src, open(dest, "wb") as dst:
         shutil.copyfileobj(src, dst)
-    return out
 
 
 # --------------------------------------------------------------------------------------
@@ -904,7 +898,8 @@ def transform_deps_json(deps, rid, fw_files):
                              for n in sorted(fw_files) if n.endswith(".dll")}
         old_rp["native"] = {n: {"fileVersion": f"{ver}.0"}
                             for n in sorted(fw_files) if not n.endswith(".dll")}
-        new_rp_key = f"runtimepack.Microsoft.NETCore.App.Runtime.{rid}/{ver}"
+        new_rp_name = f"runtimepack.Microsoft.NETCore.App.Runtime.{rid}"
+        new_rp_key = f"{new_rp_name}/{ver}"
         tgt[new_rp_key] = old_rp
         for k in list(libs):
             if k.startswith("runtimepack."):
@@ -914,7 +909,7 @@ def transform_deps_json(deps, rid, fw_files):
             if block:
                 for dep in list(block):
                     if dep.startswith("runtimepack."):
-                        block[new_rp_key] = block.pop(dep)
+                        block[new_rp_name] = block.pop(dep)
     for lib, val in tgt.items():
         for key in ("runtime", "native"):
             if key in val:
@@ -928,7 +923,8 @@ def transform_deps_json(deps, rid, fw_files):
 
 
 def patch_machine_anycpi(src_path, dst_path):
-    data = bytearray(open(src_path, "rb").read())
+    with open(src_path, "rb") as fh:
+        data = bytearray(fh.read())
     mach, _ = pe_machine(data[:0x1000])
     off = struct.unpack("<I", data[0x3C:0x40])[0]
     data[off + 4:off + 6] = struct.pack("<H", 0x14C)
@@ -957,9 +953,10 @@ def build_data_dir(zip_path, apk_path, found_zip, found_apk, dotnet_root, fw_ver
     # 2) 游戏程序集（APK 里 RID 专属那份；机器码改 AnyCPU）+ 依赖清单/运行时配置
     dll_member, src_zf, source = None, None, "Windows 包"
     if af is not None and found_apk.get("android_dlls"):
-        cands = [n for n in found_apk["android_dlls"] if not n.lower().endswith("godotsharp.dll")]
+        cands = [n for n in found_apk["android_dlls"]
+                 if os.path.basename(n).lower() == (assembly_name + ".dll").lower()]
         if cands:
-            dll_member = max(cands, key=lambda n: af.getinfo(n).file_size)
+            dll_member = cands[0]
             src_zf, source = af, "APK"
     if dll_member is None and found_zip.get("publish_dlls"):
         cands = [n for n in found_zip["publish_dlls"] if os.path.basename(n).lower() ==
@@ -975,7 +972,8 @@ def build_data_dir(zip_path, apk_path, found_zip, found_apk, dotnet_root, fw_ver
                 "或 --zip 是 Godot .NET 的 Windows 导出（内含 data_*_windows_*/PlantsVsZombies.dll）。",
         )
     tmp_dll = os.path.join(workdir, f"_src_{os.path.basename(dll_member)}")
-    open(tmp_dll, "wb").write(read_member(src_zf, dll_member, limit=128 << 20))
+    with open(tmp_dll, "wb") as fh:
+        fh.write(read_member(src_zf, dll_member, limit=128 << 20))
     old_machine = patch_machine_anycpi(tmp_dll, os.path.join(data_dir, assembly_name + ".dll"))
     ok(f"程序集 {os.path.basename(dll_member)}（{source}）PE machine "
        f"0x{old_machine:04x} → 0x014c (AnyCPU)")
@@ -1025,14 +1023,39 @@ def build_data_dir(zip_path, apk_path, found_zip, found_apk, dotnet_root, fw_ver
         copied += 1
     ok(f"复制托管依赖 {copied} 个（含 GodotSharp.dll）")
 
-    # 4) 静态自检（这两个是历史上踩过的坑）
+    # 分别核对框架与游戏清单，避免残缺的缓存生成一份看似完整的新清单。
     manifest = os.path.join(data_dir, "Microsoft.NETCore.App.deps.json")
-    assert os.path.exists(manifest), "框架清单缺失"
+    if not os.path.isfile(manifest):
+        raise PortError("框架清单缺失", cause=manifest)
+    try:
+        with open(manifest) as fh:
+            framework = json.load(fh)
+    except ValueError as exc:
+        raise PortError("框架清单损坏", cause=manifest) from exc
+    validate_assets(framework, data_dir, rid)
+    validate_assets(new_deps, data_dir, rid)
     with open(os.path.join(data_dir, assembly_name + ".dll"), "rb") as fh:
         mach, _ = pe_machine(fh.read(0x1000))
     if mach != 0x14C:
         raise PortError("程序集 machine 修补失败", cause=f"仍是 0x{mach:04x}")
     return data_dir
+
+
+def validate_assets(deps, data_dir, rid):
+    key = deps.get("runtimeTarget", {}).get("name", "")
+    if not key.endswith("/" + rid):
+        raise PortError("运行时架构不匹配", cause=f"{key}，需要 {rid}")
+    target = deps.get("targets", {}).get(key)
+    if not target:
+        raise PortError("运行时清单缺少目标", cause=key)
+    for lib in target.values():
+        for dep, version in lib.get("dependencies", {}).items():
+            if dep.startswith("runtimepack.") and f"{dep}/{version}" not in target:
+                raise PortError("运行时依赖与目标不匹配", cause=f"{dep}/{version}")
+        for kind in ("runtime", "native"):
+            for asset in lib.get(kind, {}):
+                if not os.path.isfile(os.path.join(data_dir, asset)):
+                    raise PortError("缺少运行时文件", cause=f"{rid}: {asset}")
 
 
 # --------------------------------------------------------------------------------------
@@ -1091,16 +1114,18 @@ def make_dmg(app, out_dmg, volume_name, app_name, arch_note, data_name, fmt="UDZ
     os.symlink("/Applications", os.path.join(staging, "Applications"))
     with open(os.path.join(staging, "首次打开说明.txt"), "w") as fh:
         fh.write(DMG_README.format(app_name=app_name, arch_note=arch_note, data_name=data_name))
-    if os.path.exists(out_dmg):
-        os.remove(out_dmg)
+    pending = out_dmg + ".partial.dmg"
     r = subprocess.run(["hdiutil", "create", "-volname", volume_name, "-srcfolder", staging,
-                        "-ov", "-format", fmt, "-quiet", out_dmg],
+                        "-ov", "-format", fmt, "-quiet", pending],
                        capture_output=True, text=True)
     shutil.rmtree(staging, ignore_errors=True)
-    if r.returncode != 0 or not os.path.exists(out_dmg):
+    if r.returncode != 0 or not os.path.exists(pending):
+        if os.path.isfile(pending):
+            os.remove(pending)
         raise PortError("DMG 创建失败",
                         cause=(r.stderr or r.stdout or "").strip()[:500] or f"hdiutil 返回 {r.returncode}",
                         fix="换一种格式试试：--dmg-format UDZO（默认，兼容性最好）或 ULMO（更小，需 macOS 12+）。")
+    os.replace(pending, out_dmg)
     return out_dmg
 
 
@@ -1112,7 +1137,7 @@ def adhoc_sign(app):
                        check=False, capture_output=True)
     r = subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app],
                        check=False, capture_output=True, text=True)
-    v = subprocess.run(["codesign", "--verify", "--strict", app],
+    v = subprocess.run(["codesign", "--verify", "--deep", "--strict", app],
                        check=False, capture_output=True, text=True)
     return r.returncode == 0, v.returncode == 0, (v.stderr or r.stderr or "").strip()
 
@@ -1121,97 +1146,63 @@ def adhoc_sign(app):
 # 冒烟自测：启动游戏，判读日志
 # --------------------------------------------------------------------------------------
 
-def user_log_path(display_name, not_before=None):
-    base = os.path.expanduser("~/Library/Application Support/Godot/app_userdata")
-    cands = []
-    if display_name:
-        cands.append(os.path.join(base, display_name, "logs", "godot.log"))
-    for root, _dirs, files in os.walk(base):
-        if "godot.log" in files:
-            cands.append(os.path.join(root, "godot.log"))
-    best, best_m = None, -1
-    for c in cands:
-        if not os.path.exists(c):
-            continue
-        m = os.path.getmtime(c)
-        if not_before and m < not_before - 1:
-            continue
-        if m > best_m:
-            best, best_m = c, m
-    return best or (cands[0] if cands else "")
-
-
-def _read_text(path):
-    try:
-        with open(path, errors="replace") as fh:
-            return fh.read()
-    except OSError:
-        return ""
-
-
-def smoke_test(app, exe, display_name, cache, seconds=45, env=None):
-    """启动刚打好的 .app，只依据"本次运行产生的新输出"判断是否真的跑起来了。
-
-    注意：游戏的 user://logs/godot.log 是**追加**的（历史会话内容会留在里面），
-    所以必须按启动前的偏移量只读增量，否则会把上次失败的报错当成这次的（假阴性）。
-    判读的三种结局：加载成功 / 命中经典坑（入口点、框架缺失）/ 进程崩了或没 GUI。
-    """
-    started_at = time.time()
-    binary = os.path.join(app, "Contents", "MacOS", exe)
-    out_path = os.path.join(cache, "smoke_stdout.log")
-    known_log = user_log_path(display_name, not_before=0)
-    log_offset = os.path.getsize(known_log) if known_log and os.path.exists(known_log) else 0
-    with open(out_path, "wb") as out:
-        # --verbose 会额外打印 "Found hostfxr" / ".NET: hostfxr initialized"，便于精确判读
-        proc = subprocess.Popen([binary, "--verbose"], stdout=out, stderr=subprocess.STDOUT,
-                                cwd=os.path.dirname(os.path.abspath(app)) or ".", env=env)
-    seen, new_log, exit_code = "", known_log, None
-    try:
-        deadline = time.time() + seconds
-        while time.time() < deadline:
-            time.sleep(1.2)
-            new_out = _read_text(out_path)                     # 子进程 stdout：天然只有本次
-            cand = user_log_path(display_name, not_before=started_at) or known_log
-            delta = ""
-            if cand and os.path.exists(cand):
-                size = os.path.getsize(cand)
-                with open(cand, errors="replace") as fh:
-                    fh.seek(log_offset if cand == known_log and size >= log_offset else 0)
-                    delta = fh.read()
-                new_log = cand
-            seen = new_out + "\n" + delta
-            exit_code = proc.poll()
-            if SIGNAL_BAD_ENTRYPOINT in seen or SIGNAL_NO_FRAMEWORK in seen:
-                break
-            if ".NET: hostfxr initialized" in seen:
-                time.sleep(6)          # 再给游戏自己的启动逻辑一点时间
-                new_out = _read_text(out_path)
-                seen = new_out + "\n" + delta
-                break
-            if exit_code is not None:
-                break
-            if ("Godot Engine v" in seen and any(k in seen for k in ("Metal", "Vulkan", "OpenGL"))
-                    and time.time() - started_at > 10 and "hostfxr" in seen):
-                break
-    finally:
-        if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-    v = {"started": "Godot Engine v" in seen, "signals": [], "log": new_log,
-         "stdout": out_path, "exit": exit_code, "seconds": round(time.time() - started_at, 1)}
+def smoke_test(app, exe, display_name, cache, seconds=90, env=None):
+    """Run in an isolated home and let Godot finish its own shutdown."""
+    started_at = time.monotonic()
+    binary = os.path.abspath(os.path.join(app, "Contents", "MacOS", exe))
+    out_path = os.path.abspath(os.path.join(cache, "smoke_stdout.log"))
+    signals = []
+    with tempfile.TemporaryDirectory(prefix="smoke-", dir=cache) as home, open(out_path, "wb") as out:
+        child_env = dict(os.environ if env is None else env, HOME=os.path.abspath(home))
+        try:
+            result = subprocess.run([binary, "--verbose", "--quit-after", "180"],
+                                    stdout=out, stderr=subprocess.STDOUT, env=child_env,
+                                    cwd=os.path.dirname(os.path.abspath(app)), timeout=seconds)
+            exit_code = result.returncode
+        except subprocess.TimeoutExpired:
+            signals.append("timeout")
+            exit_code = None
+        except OSError as exc:
+            raise PortError("自测无法启动游戏", cause=str(exc)) from exc
+    with open(out_path, errors="replace") as fh:
+        seen = fh.read()
     for sig, key in ((SIGNAL_BAD_ENTRYPOINT, "bad_entrypoint"), (SIGNAL_NO_FRAMEWORK, "no_framework"),
                      ("Found hostfxr", "hostfxr_found"),
                      (".NET: hostfxr initialized", "hostfxr_initialized"),
-                     ("GodotPlugins", "godotplugins_loaded")):
+                     (".NET: GodotPlugins initialized", "godotplugins_loaded"),
+                     ("SHADER ERROR:", "shader_error")):
         if sig in seen:
-            v["signals"].append(key)
-    if any(k in seen for k in ("user://", "ModManager", "save", "Loading] loaded")):
-        v["signals"].append("game_code_running")
-    v["log_excerpt"] = "\n".join(seen.strip().splitlines()[-14:])
-    return v
+            signals.append(key)
+    if any(k in seen for k in ("user://Csharp/save.res", "[ModManager]", "[Loading] loaded",
+                               "Full gameplay resources ready")):
+        signals.append("game_code_running")
+    started = "Godot Engine v" in seen
+    passed = (started and exit_code == 0 and "game_code_running" in signals
+              and not {"bad_entrypoint", "no_framework", "shader_error"}.intersection(signals))
+    return {"passed": passed, "started": started, "signals": signals, "stdout": out_path,
+            "log": out_path, "exit": exit_code, "seconds": round(time.monotonic() - started_at, 1),
+            "log_excerpt": "\n".join(seen.strip().splitlines()[-14:])}
+
+
+def require_smoke(result):
+    if not result["passed"]:
+        raise PortError("启动自测未通过", cause=f"exit={result['exit']}，信号={result['signals']}",
+                        fix=f"检查本次启动日志：{result['stdout']}")
+    ok(f"启动自测通过，游戏代码已运行并正常退出（{result['seconds']} 秒）")
+
+
+def dmg_arch_note(app):
+    resources = os.path.join(app, "Contents", "Resources")
+    labels = {"arm64": "Apple Silicon", "x86_64": "Intel"}
+    if not os.path.isdir(resources):
+        raise PortError("App 缺少资源目录", cause=resources)
+    names = os.listdir(resources)
+    arches = [label for arch, label in labels.items()
+              if any(n.startswith("data_") and n.endswith("_macos_" + arch)
+                     and os.path.isfile(os.path.join(resources, n, "libhostfxr.dylib")) for n in names)]
+    if not arches:
+        raise PortError("无法识别 .app 运行时架构", cause=resources)
+    return " 或 ".join(arches)
 
 
 # --------------------------------------------------------------------------------------
@@ -1252,6 +1243,8 @@ def guess_name_and_version(zip_path, pck_name):
     base = os.path.basename(zip_path)
     base = re.sub(r"\.(zip|ZIP)$", "", base)
     name = re.sub(r"\d+\.\d+(\.\d+)*.*$", "", base).strip(" -_") or "PVZ Hybrid"
+    if re.fullmatch(r"PvzHybrid-Windows-v\d+(?:\.\d+)+", base, re.I):
+        name = GAME_NAME
     return name, ver
 
 
@@ -1271,18 +1264,21 @@ def main():
     ap.add_argument("--version", default=None, help="App 版本号（默认从包名推断）")
     ap.add_argument("--engine-app", default=None, help="本地已有的 macos_template.app（离线时用）")
     ap.add_argument("--dotnet-root", default=None, help="本地已有的 .NET 运行时根目录（离线时用）")
-    ap.add_argument("--universal", action="store_true", help="同时打包 osx-x64 数据目录，支持 Intel Mac")
+    ap.add_argument("--universal", action="store_true", help="同时打包 Apple Silicon 与 Intel 运行时")
     ap.add_argument("--dmg-only", default=None, metavar="APP",
                     help="只对已打好的 .app 出 DMG（不重新打包），仍会先跑一次启动自测")
     ap.add_argument("--dmg", action="store_true", help="额外产出 DMG（内含拖到「应用程序」的软链与首次打开说明）")
     ap.add_argument("--dmg-format", default="UDZO", choices=["UDZO", "UDBZ", "ULMO"],
                     help="DMG 压缩：UDZO=zlib(默认,最兼容) / UDBZ=bzip2 / ULMO=lzma(最小,需 macOS 12+)")
-    ap.add_argument("--offline", action="store_true", help="只用本地缓存，不联网")
+    ap.add_argument("--offline", action="store_true", help="打包依赖只用本地缓存，游戏自测仍可能检查更新")
     ap.add_argument("--no-smoke", action="store_true", help="跳过启动自测")
-    ap.add_argument("--clean", action="store_true", help="先清空工作目录")
+    ap.add_argument("--clean", action="store_true", help="先清除引擎、.NET 和 Python 依赖缓存")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
 
+    for option, value in (("--name", args.name), ("--exe", args.exe)):
+        if value is not None and (value in ("", ".", "..") or os.path.basename(value) != value):
+            ap.error(f"{option} 只接受名称，请用 --out 指定目录")
     if not args.zip and not args.apk and not args.dmg_only:
         die(PortError("缺少输入", cause="必须提供 --zip（Windows 导出包）和/或 --apk",
                       fix="python3 port_pvz_mac.py --zip 游戏.zip --apk 游戏.APK"))
@@ -1290,8 +1286,11 @@ def main():
         args.out or os.path.dirname(os.path.abspath(args.zip or args.apk or args.dmg_only)), ".pvzport"))
     os.makedirs(cache, exist_ok=True)
     if args.clean:
-        shutil.rmtree(cache, ignore_errors=True)
-        os.makedirs(cache, exist_ok=True)
+        # A custom --workdir may also contain the input archives and unrelated files.
+        for entry in ("engine", "netcore", "pydeps"):
+            directory = os.path.join(cache, entry)
+            if os.path.isdir(directory) and not os.path.islink(directory):
+                shutil.rmtree(directory)
 
     try:
         if args.dmg_only:
@@ -1311,20 +1310,20 @@ def main():
                 exe = cands[0]
                 info(f"自动识别可执行文件：{exe}")
             name = args.name or os.path.basename(app)[:-4]
-            arch_note = "Apple Silicon 或 Intel" if args.universal else "Apple Silicon (M 系列)"
+            arch_note = dmg_arch_note(app)
+            check = subprocess.run(["codesign", "--verify", "--deep", "--strict", app],
+                                   capture_output=True, text=True)
+            if check.returncode:
+                raise PortError("已有 App 签名校验失败", cause=check.stderr.strip())
             if not args.no_smoke:
                 phase("1. 启动自测")
-                v = smoke_test(app, exe, name, cache, seconds=45)
-                if "bad_entrypoint" in v["signals"] or "no_framework" in v["signals"]:
-                    die(PortError("这个 .app 启动自测没通过，先修好再打 DMG",
-                                  cause="命中信号：" + ", ".join(v["signals"]),
-                                  fix=f"游戏日志：{v['log']}"))
-                ok(f"自测通过：{', '.join(v['signals']) or '已启动（无 C# 信号）'}")
+                v = smoke_test(app, exe, name, cache, seconds=90)
+                require_smoke(v)
             phase("2. 产出 DMG")
             out_dir = args.out or os.path.dirname(app)
             os.makedirs(out_dir, exist_ok=True)
             dmg = os.path.join(out_dir, f"{name}.dmg")
-            make_dmg(app, dmg, name, name, arch_note, name, args.dmg_format)
+            make_dmg(app, dmg, name, os.path.basename(app)[:-4], arch_note, GAME_NAME, args.dmg_format)
             ok(f"DMG：{dmg}（{os.path.getsize(dmg)/1e9:.2f} GB，{args.dmg_format}）")
             print(f"""
 
@@ -1333,16 +1332,6 @@ def main():
    要求：{arch_note}，macOS 12+；无需任何额外依赖""")
             return
         phase("0. 环境检查")
-        if args.inspect:
-            ensure_inflate64(cache)
-            for p, k in ((args.zip, "zip"), (args.apk, "apk")):
-                if p:
-                    print(json.dumps(inspect(p, k), ensure_ascii=False, indent=1))
-            return
-        ensure_inflate64(cache)
-        check_tools()
-        arch, rid = detect_arch()
-        info(f"主机：macOS / {arch} → 数据目录后缀 {rid}")
         for p, label in ((args.zip, "--zip"), (args.apk, "--apk")):
             if p and not os.path.exists(p):
                 die(PortError(f"{label} 文件不存在", cause=p,
@@ -1350,6 +1339,18 @@ def main():
             if p and not zipfile.is_zipfile(p):
                 die(PortError(f"{label} 不是有效的 zip", cause=p,
                               fix="请确认下载完整（普通 zip 的中央目录在文件末尾；不完整会打不开）。"))
+            if p:
+                with zipfile.ZipFile(p) as archive:
+                    if any(entry.compress_type == 9 for entry in archive.infolist()):
+                        ensure_inflate64(cache, offline=args.offline)
+        if args.inspect:
+            for p, k in ((args.zip, "zip"), (args.apk, "apk")):
+                if p:
+                    print(json.dumps(inspect(p, k), ensure_ascii=False, indent=1))
+            return
+        check_tools()
+        arch, rid = detect_arch()
+        info(f"主机：macOS / {arch} → 数据目录后缀 {rid}")
         if not args.zip:
             die(PortError("目前必须提供 Windows 导出 zip",
                           cause="APK 里只有程序集与资源散文件，没有 pck。",
@@ -1428,7 +1429,7 @@ def main():
 
         phase("3. 组装 .app")
         app = os.path.abspath(os.path.join(args.out or os.path.dirname(os.path.abspath(args.zip)), f"{name}.app"))
-        build = os.path.join(cache, "build")
+        build = os.path.join(cache, ".pvzport-build.app")
         shutil.rmtree(build, ignore_errors=True)
         macos_dir = os.path.join(build, "Contents", "MacOS")
         res_dir = os.path.join(build, "Contents", "Resources")
@@ -1465,21 +1466,14 @@ def main():
         phase("4. 签名与校验")
         signed, verified, msg = adhoc_sign(build)
         if not (signed and verified):
-            warn(f"ad-hoc 签名/校验异常：{msg[:200]}")
-            info("不影响本机运行；分发时对方需要 `xattr -dr com.apple.quarantine` 或右键打开。")
-        else:
-            ok("ad-hoc 签名有效（codesign --verify --strict 通过）")
-        shutil.rmtree(app, ignore_errors=True)
-        shutil.move(build, app)
-        size = sum(os.path.getsize(os.path.join(r, f))
-                   for r, _, fs in os.walk(app) for f in fs)
-        ok(f"产出：{app}（{size/1e9:.2f} GB）")
+            raise PortError("ad-hoc 签名或校验失败", cause=msg)
+        ok("ad-hoc 签名有效（codesign --verify --strict 通过）")
 
         phase("5. 启动自测")
         if args.no_smoke:
             warn("已跳过（--no-smoke）；建议手动双击验证")
         else:
-            v = smoke_test(app, args.exe, name, cache)
+            v = smoke_test(build, args.exe, name, cache)
             if "bad_entrypoint" in v["signals"]:
                 info("日志摘录：\n" + "\n".join("     " + l for l in v["log_excerpt"].splitlines()))
                 runtime_ok = "hostfxr_initialized" in v["signals"]
@@ -1507,35 +1501,19 @@ def main():
                     fix="确认 runtimeconfig 的版本 == shared/Microsoft.NETCore.App/<版本>，"
                         "并含 Microsoft.NETCore.App.deps.json。",
                 ))
-            if "hostfxr_initialized" in v["signals"] or "game_code_running" in v["signals"]:
-                ok("启动自测通过：引擎 + .NET 运行时 + C# 程序集都加载成功")
-                keys = ("hostfxr", ".NET", "ModManager", "save", "Loading", "resource")
-                ev = [l.strip() for l in v["log_excerpt"].splitlines()
-                      if any(k.lower() in l.lower() for k in keys)][-6:]
-                if ev:
-                    info("关键证据（stdout/游戏日志）：")
-                    for l in ev:
-                        info("  " + l[:150])
-            elif v["started"]:
-                warn(f"引擎启动成功，但 {v['seconds']}s 内没观察到 .NET 初始化日志"
-                     "（可能窗口没拿到焦点/日志延迟，或 C# 侧没起来）")
-                info(f"stdout: {v['stdout']}\n游戏日志: {v['log']}")
-                if v["log_excerpt"]:
-                    info("日志尾部：\n" + "\n".join("     " + l for l in v["log_excerpt"].splitlines()))
-            else:
-                warn(f"自测没拿到引擎输出（进程 exit={v['exit']}）。常见原因："
-                     "没有图形会话（ssh/无 GUI）、被 Gatekeeper 拦、或缺少运行库。")
-                info(f"stdout: {v['stdout']}\n游戏日志: {v['log']}")
-                if v["log_excerpt"]:
-                    info("输出尾部：\n" + "\n".join("     " + l for l in v["log_excerpt"].splitlines()))
+            require_smoke(v)
 
+        os.makedirs(os.path.dirname(app), exist_ok=True)
+        shutil.rmtree(app, ignore_errors=True)
+        shutil.move(build, app)
+        ok(f"产出：{app}")
         dmg_path, dmg_size = None, 0
         if args.dmg:
             phase("6. 产出 DMG")
-            arch_note = "Apple Silicon 或 Intel" if args.universal else "Apple Silicon (M 系列)"
+            arch_note = dmg_arch_note(app)
             dmg_path = os.path.join(os.path.dirname(app), f"{name}.dmg")
             make_dmg(app, dmg_path, name, name,
-                     arch_note, "植物大战僵尸杂交版", args.dmg_format)
+                     arch_note, GAME_NAME, args.dmg_format)
             dmg_size = os.path.getsize(dmg_path)
             ok(f"DMG：{dmg_path}（{dmg_size/1e9:.2f} GB，{args.dmg_format}）")
             info("挂载后把 app 拖进 Applications 即可；首次启动请右键→打开（未公证）")
@@ -1544,8 +1522,8 @@ def main():
         print(f"""
    产物：{app}
    运行：双击，或 open '{app}'
-   存档：~/Library/Application Support/Godot/app_userdata/{name}/Csharp
-         （Windows 的 %APPDATA%\\Godot\\app_userdata\\{name}\\Csharp 可直接拷贝过来继承进度）
+   存档：~/Library/Application Support/Godot/app_userdata/{GAME_NAME}/Csharp
+         （Windows 的 %APPDATA%\\Godot\\app_userdata\\{GAME_NAME}\\Csharp 可直接拷贝过来继承进度）
    分发：ditto -c -k --sequesterRsrc --keepParent '{os.path.basename(app)}' '{args.exe}-mac.zip'
          （.app 是目录，必须打包后传；zip 实测约为原体积的 53%）
          要更小：tar -cf - '{os.path.basename(app)}' | zstd -19 -T0 -o '{args.exe}-mac.tar.zst'   # 约 47%
