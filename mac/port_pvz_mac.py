@@ -19,9 +19,9 @@
 原理（详见 MIGRATION_NOTES.md）:
   这类游戏是 Godot 4.7 + C#(.NET 9) 的导出产物。pck（游戏数据）与托管程序集都是跨平台的：
   Windows 与 Android 两份包里的程序集，IL 逐字节相同（只差 PE machine / 时间戳 / MVID），
-  且 0 个 P/Invoke。所以"移植"= 用官方 macOS 引擎 + 原 pck + 自包含 .NET 运行时拼一个 .app。
+  且 0 个 P/Invoke。所以"移植"= 用官方 macOS 引擎 + 修复图层显示的 pck + 自包含 .NET 运行时拼一个 .app。
 
-  唯一**必须**的补丁（已用最小复现实验证实）：
+  启动所需的补丁（已用最小复现实验证实）：
     程序集的 PE machine 要改成 AnyCPU(0x14C)。csc 会按 RID 写出 0x8664(x64)/0xAA64(arm64)，
     虽然 CorFlags.IlOnly=true，但 macOS 上 CoreCLR 就是拒绝绑定，报
     0x80132006 CLR_E_BIND_SYS_ASM_NI_MISSING，上层症状是
@@ -38,6 +38,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -342,6 +343,86 @@ def pck_header(zf, name, with_entries=False):
     return {"name": name, "format": fmt, "version": f"{maj}.{mi}.{pat}",
             "version_tuple": (maj, mi, pat), "flags": flags, "file_base": base,
             "dir_offset": dir_off, "size": size, "entries": entry}
+
+
+MASK_SHADER = b"addons/AdobeAnimateEditor/Rendering/AdobeAnimateManagedMultiMesh.gdshader"
+
+# Match only the known calculations. Keep the range checks and metadata reads intact.
+MASK_FLOAT = b"""\tfloat chunk = floor(layerId / 16.0);
+\tfloat maskTexel = floor(chunk / 4.0);
+\tfloat component = chunk - maskTexel * 4.0;
+\tfloat bit = layerId - chunk * 16.0;
+\tvec4 masks = read_crowd_state_texel(%s + maskTexel);
+\tfloat mask = masks.x;
+\tif (component >= 2.5) {
+\t\tmask = masks.w;
+\t} else if (component >= 1.5) {
+\t\tmask = masks.z;
+\t} else if (component >= 0.5) {
+\t\tmask = masks.y;
+\t}
+\tfloat divisor = pow(2.0, bit);
+\treturn mod(floor(mask / divisor), 2.0);
+}"""
+
+MASK_INT = b"""\tint layerIndex = int(floor(layerId + 0.5));
+\tint chunk = layerIndex >> 4;
+\tvec4 masks = read_crowd_state_texel(%s + float(chunk >> 2));
+\tint bits = int(floor(masks[chunk & 3] + 0.5));
+\treturn float((bits >> (layerIndex & 15)) & 1);
+}"""
+
+
+def patch_mask_shader(source):
+    for function, base in ((b"read_gpu_graph_layer_mask", b"maskBase"),
+                           (b"read_crowd_layer_mask", b"stateBase + 5.0")):
+        start = source.find(b"float " + function + b"(")
+        if start < 0:
+            return None
+        end = source.find(b"\n}", start) + 2
+        old, new = MASK_FLOAT % base, MASK_INT % base
+        if not source[start:end].endswith(old):
+            return None
+        source = source[:end - len(old)] + new + source[end:]
+    return source
+
+
+def patch_mac_pck(path):
+    """Patch only the staging copy. Keep offsets and sizes stable with trailing spaces."""
+    with open(path, "r+b") as pack:
+        magic, fmt, _, _, _, flags, base, directory = struct.unpack("<4s5IQQ", pack.read(40))
+        if (magic, fmt, flags) != (b"GDPC", 4, 2):
+            warn("跳过图层修复：仅支持未加密的 Godot 4 格式独立 PCK")
+            return False
+        pack.seek(directory)
+        count, = struct.unpack("<I", pack.read(4))
+        for _ in range(count):
+            length, = struct.unpack("<I", pack.read(4))
+            name = pack.read(length).rstrip(b"\0")
+            offset, size, digest, entry_flags = struct.unpack("<QQ16sI", pack.read(36))
+            if name != MASK_SHADER:
+                continue
+            digest_pos = pack.tell() - 20  # MD5 (16 bytes) followed by entry flags (4 bytes)
+            if entry_flags or base < 40 or base + offset + size > directory:
+                raise ValueError("图层着色器条目异常")
+            pack.seek(base + offset)
+            source = pack.read(size)
+            if hashlib.md5(source).digest() != digest:
+                raise ValueError("图层着色器 MD5 校验失败")
+            patched = patch_mask_shader(source)
+            if patched is None:
+                warn("跳过图层修复：着色器与已知版本不同，请检查坚果显示")
+                return False
+            if len(patched) > size:
+                raise ValueError("修复后的着色器超出原条目大小")
+            patched = patched.ljust(size)
+            pack.seek(base + offset)
+            pack.write(patched)
+            pack.seek(digest_pos)
+            pack.write(hashlib.md5(patched).digest())
+            return True
+        warn("跳过图层修复：未找到目标着色器")
+        return False
 
 
 def read_json_member(zf, name, label):
@@ -1374,7 +1455,12 @@ def main():
             fh.write("APPL????")
         write_info_plist(os.path.join(build, "Contents", "Info.plist"), args.exe, name,
                          "com.pvzhybrid." + re.sub(r"[^a-z0-9]", "", args.exe.lower()), version)
-        ok(f"pck {pck['size']/1e6:.0f} MB 已放入（原始文件，未改动）")
+        try:
+            patched = patch_mac_pck(pck_dst)
+        except (ValueError, struct.error) as exc:
+            raise PortError("无法修复 macOS 图层显示", cause=str(exc),
+                            fix="请检查 Windows 导出包是否完整及 PCK 目录格式。") from exc
+        ok("已修复 macOS 动画图层可见性" if patched else "已保留原始 PCK")
 
         phase("4. 签名与校验")
         signed, verified, msg = adhoc_sign(build)

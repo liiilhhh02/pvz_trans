@@ -64,7 +64,15 @@ Godot 的导出产物可以拆成三层，只有第一层和平台绑定：
 | 游戏数据 `*.pck` | 场景、贴图（.ctex）、字体、配置 JSON、GDScript 编译产物 | 可用 跨平台（未加密、无平台专属内容） |
 | 托管程序集 | `PlantsVsZombies.dll` + 依赖 dll | 可用 纯 IL，跨平台 |
 
-所以移植 = **官方 macOS 引擎 + 原 pck + 自包含 .NET 运行时**，一个字节的游戏数据都不用改。
+当前 macOS 打包器使用官方引擎和自包含 .NET 运行时。为处理 [#2 坚果模型缺失](https://github.com/liiilhhh02/pvz_trans/issues/2)，签名前会在构建副本中修复动画着色器，输入 ZIP 和 APK 保持原样。
+
+### macOS 动画图层可见性
+
+根据 [相关问题分析](https://github.com/jane-eyre-dev/pvz-hybrid-macos/issues/1) 和 [qdzuolaoshi 的整数掩码方案](https://github.com/qdzuolaoshi/pvz-hybrid-remake-macos)，打包器把 `AdobeAnimateManagedMultiMesh.gdshader` 的两个图层读取函数改为整数移位和按位与。图层编号和 16 位掩码先取最近整数。保留原有范围检查、两个函数各自的纹理地址和其他着色器逻辑。
+
+仅当两个函数都匹配已知计算片段才写入。用尾部空格补齐原长度，并更新该条目的 MD5，其他条目及偏移不变。若上游改了函数，脚本会警告并保留原包。已有 DMG 和 `--dmg-only` 不会套用修复，需从 ZIP 重新构建。
+
+运行 `python3 -m unittest discover -s mac` 检查补丁。图形回归可在 Apple Silicon 上进入「前院告急 1-6」，种下坚果，检查放置后和受损时的主体与阴影。
 
 ---
 
@@ -118,7 +126,7 @@ Windows 与 Android 两份 dll 逐字节只差 21 字节（其中 machine 2 字�
 ```
 <App>/Contents/
 ├── MacOS/<exe>                      # 官方 macos_template.app 里的 godot_macos_release.universal（重命名）
-├── Resources/<exe>.pck              # 原 Windows pck，原样字节不动
+├── Resources/<exe>.pck              # Windows PCK 副本，匹配时修复动画图层
 ├── Resources/data_<asm>_macos_arm64/
 │   ├── Microsoft.NETCore.App.deps.json        # .NET 9.0.17 框架本体（169 托管 + 16 原生，全部拍平）
 │   ├── System.Private.CoreLib.dll …           #   ↑ 来自 runtime pack，含框架清单
