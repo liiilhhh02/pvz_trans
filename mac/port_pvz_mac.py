@@ -1086,46 +1086,67 @@ def write_info_plist(path, exe, display_name, bundle_id, version, minos="12.0"):
         plistlib.dump(plist, fh)
 
 
-DMG_README = """首次打开说明（macOS）
-================================
-1. 把「{app_name}」拖到左边的 Applications 文件夹（即"应用程序"）。
-2. 第一次启动要在「应用程序」里 **右键点它 → 打开 → 再点"打开"**。
-   若提示"Apple 无法验证此 App"，这是因为应用只做了本地(ad-hoc)签名、没有 Apple 公证，
-   不是文件损坏。也可以用终端一次性去掉隔离标记：
-       xattr -dr com.apple.quarantine "/Applications/{app_name}.app"
-3. 运行要求：{arch_note}，macOS 12 及以上。无需安装 .NET/Godot/其他依赖。
-4. 存档目录：~/Library/Application Support/Godot/app_userdata/{data_name}/
-   （Windows 版存档在 %APPDATA%\\Godot\\app_userdata\\{data_name}\\Csharp，可整目录拷过来继承进度）
-"""
+INSTALLER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "installer")
 
 
-def make_dmg(app, out_dmg, volume_name, app_name, arch_note, data_name, fmt="UDZO"):
-    """.app → DMG（标准"拖进应用程序"布局：app + Applications 软链 + 首次打开说明）。"""
-    if shutil.which("hdiutil") is None:
-        raise PortError("缺少 hdiutil", cause="找不到 hdiutil（macOS 自带）",
-                        fix="在 macOS 上运行；或改用 zip 分发（不加 --dmg）。")
-    staging = out_dmg + ".staging"
-    shutil.rmtree(staging, ignore_errors=True)
-    os.makedirs(staging, exist_ok=True)
-    dst_app = os.path.join(staging, os.path.basename(app))
-    # APFS 上 cp -Rc 是 clonefile，秒级；失败再退回普通拷贝
-    if subprocess.run(["cp", "-Rc", app, dst_app], capture_output=True).returncode != 0:
-        shutil.copytree(app, dst_app, symlinks=True)
-    os.symlink("/Applications", os.path.join(staging, "Applications"))
-    with open(os.path.join(staging, "首次打开说明.txt"), "w") as fh:
-        fh.write(DMG_README.format(app_name=app_name, arch_note=arch_note, data_name=data_name))
-    pending = out_dmg + ".partial.dmg"
-    r = subprocess.run(["hdiutil", "create", "-volname", volume_name, "-srcfolder", staging,
-                        "-ov", "-format", fmt, "-quiet", pending],
-                       capture_output=True, text=True)
-    shutil.rmtree(staging, ignore_errors=True)
-    if r.returncode != 0 or not os.path.exists(pending):
-        if os.path.isfile(pending):
-            os.remove(pending)
-        raise PortError("DMG 创建失败",
-                        cause=(r.stderr or r.stdout or "").strip()[:500] or f"hdiutil 返回 {r.returncode}",
-                        fix="换一种格式试试：--dmg-format UDZO（默认，兼容性最好）或 ULMO（更小，需 macOS 12+）。")
-    os.replace(pending, out_dmg)
+def load_dmgbuild(cache, offline=False):
+    """Keep packaging dependencies out of the user's Python installation."""
+    import importlib
+    requirements = os.path.join(os.path.dirname(INSTALLER_DIR), "requirements-dmg.txt")
+    target = os.path.abspath(os.path.join(cache, "pydeps", "installer"))
+    if target not in sys.path:
+        sys.path.insert(0, target)
+    try:
+        return importlib.import_module("dmgbuild")
+    except ImportError:
+        if offline:
+            raise PortError("离线缓存中缺少 DMG 打包工具",
+                            fix=f'请预先运行 {sys.executable} -m pip install -r "{requirements}"')
+    info("首次制作拖拽安装包，正在准备 DMG 打包工具…")
+    try:
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--target", target,
+                        "-r", requirements], check=True)
+        importlib.invalidate_caches()
+        return importlib.import_module("dmgbuild")
+    except (ImportError, subprocess.CalledProcessError) as exc:
+        raise PortError("无法准备 DMG 打包工具", cause=str(exc),
+                        fix=f'请检查网络或运行 {sys.executable} -m pip install -r "{requirements}"') from exc
+
+
+def _check_installer_copy(mount_point, settings):
+    # Finder metadata written onto the app after signing breaks strict verification.
+    app = os.path.join(mount_point, os.path.basename(settings["files"][0]))
+    result = subprocess.run(["codesign", "--verify", "--deep", "--strict", app],
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError(f"镜像中的 App 签名校验失败：{result.stderr.strip()}")
+    if os.readlink(os.path.join(mount_point, "应用程序")) != "/Applications":
+        raise ValueError("安装目标不正确")
+
+
+def make_dmg(app, out_dmg, volume_name, fmt, dmgbuild):
+    """Build a two-item Finder window. All layout dependencies are build-time only."""
+    filename = os.path.basename(app)
+    settings = {
+        "format": fmt,
+        "files": [os.path.abspath(app)],
+        "symlinks": {"应用程序": "/Applications"},
+        "icon_locations": {filename: (166, 192), "应用程序": (494, 192)},
+        "background": os.path.join(INSTALLER_DIR, "install.tiff"),
+        "icon": os.path.join(INSTALLER_DIR, "Game.icns"),
+        "window_rect": ((180, 140), (660, 432)),
+        "icon_size": 112,
+        "text_size": 13,
+        "create_hook": _check_installer_copy,
+    }
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out_dmg))) as tmp:
+        pending = os.path.join(tmp, "install.dmg")
+        try:
+            dmgbuild.build_dmg(pending, volume_name, settings=settings)
+            os.replace(pending, out_dmg)
+        except Exception as exc:
+            raise PortError("DMG 创建失败", cause=str(exc),
+                            fix="请检查剩余磁盘空间和 mac/requirements-dmg.txt 中的构建依赖。") from exc
     return out_dmg
 
 
@@ -1267,7 +1288,7 @@ def main():
     ap.add_argument("--universal", action="store_true", help="同时打包 Apple Silicon 与 Intel 运行时")
     ap.add_argument("--dmg-only", default=None, metavar="APP",
                     help="只对已打好的 .app 出 DMG（不重新打包），仍会先跑一次启动自测")
-    ap.add_argument("--dmg", action="store_true", help="额外产出 DMG（内含拖到「应用程序」的软链与首次打开说明）")
+    ap.add_argument("--dmg", action="store_true", help="额外产出 DMG（打开后将游戏拖到「应用程序」）")
     ap.add_argument("--dmg-format", default="UDZO", choices=["UDZO", "UDBZ", "ULMO"],
                     help="DMG 压缩：UDZO=zlib(默认,最兼容) / UDBZ=bzip2 / ULMO=lzma(最小,需 macOS 12+)")
     ap.add_argument("--offline", action="store_true", help="打包依赖只用本地缓存，游戏自测仍可能检查更新")
@@ -1315,6 +1336,7 @@ def main():
                                    capture_output=True, text=True)
             if check.returncode:
                 raise PortError("已有 App 签名校验失败", cause=check.stderr.strip())
+            dmgbuild = load_dmgbuild(cache, args.offline)
             if not args.no_smoke:
                 phase("1. 启动自测")
                 v = smoke_test(app, exe, name, cache, seconds=90)
@@ -1323,12 +1345,12 @@ def main():
             out_dir = args.out or os.path.dirname(app)
             os.makedirs(out_dir, exist_ok=True)
             dmg = os.path.join(out_dir, f"{name}.dmg")
-            make_dmg(app, dmg, name, os.path.basename(app)[:-4], arch_note, GAME_NAME, args.dmg_format)
+            make_dmg(app, dmg, name, args.dmg_format, dmgbuild)
             ok(f"DMG：{dmg}（{os.path.getsize(dmg)/1e9:.2f} GB，{args.dmg_format}）")
             print(f"""
 
    挂载：open '{dmg}'
-   对方：把 app 拖进「应用程序」→ 首次启动右键→打开（未公证）
+   对方：把 app 拖进「应用程序」→ 复制完成后从「应用程序」启动（未公证）
    要求：{arch_note}，macOS 12+；无需任何额外依赖""")
             return
         phase("0. 环境检查")
@@ -1427,6 +1449,8 @@ def main():
         else:
             dotnet_root = prepare_dotnet(cache, rid, fw_version, tfm_dir, offline=args.offline)
 
+        if args.dmg:
+            dmgbuild = load_dmgbuild(cache, args.offline)
         phase("3. 组装 .app")
         app = os.path.abspath(os.path.join(args.out or os.path.dirname(os.path.abspath(args.zip)), f"{name}.app"))
         build = os.path.join(cache, ".pvzport-build.app")
@@ -1449,7 +1473,9 @@ def main():
         os.chmod(os.path.join(macos_dir, args.exe), 0o755)
         pck_dst = os.path.join(res_dir, f"{args.exe}.pck")
         stream_member_to_file(zipfile.ZipFile(args.zip), found_zip["pck"], pck_dst)
-        icon = os.path.join(engine_app, "Contents", "Resources", "icon.icns")
+        icon = os.path.join(INSTALLER_DIR, "Game.icns")
+        if not os.path.exists(icon):
+            icon = os.path.join(engine_app, "Contents", "Resources", "icon.icns")
         if os.path.exists(icon):
             shutil.copy2(icon, os.path.join(res_dir, "icon.icns"))
         with open(os.path.join(build, "Contents", "PkgInfo"), "w") as fh:
@@ -1510,13 +1536,11 @@ def main():
         dmg_path, dmg_size = None, 0
         if args.dmg:
             phase("6. 产出 DMG")
-            arch_note = dmg_arch_note(app)
             dmg_path = os.path.join(os.path.dirname(app), f"{name}.dmg")
-            make_dmg(app, dmg_path, name, name,
-                     arch_note, GAME_NAME, args.dmg_format)
+            make_dmg(app, dmg_path, name, args.dmg_format, dmgbuild)
             dmg_size = os.path.getsize(dmg_path)
             ok(f"DMG：{dmg_path}（{dmg_size/1e9:.2f} GB，{args.dmg_format}）")
-            info("挂载后把 app 拖进 Applications 即可；首次启动请右键→打开（未公证）")
+            info("挂载后把 app 拖进 Applications 即可；复制完成后从「应用程序」启动（未公证）")
 
         phase("完成")
         print(f"""
@@ -1527,8 +1551,6 @@ def main():
    分发：ditto -c -k --sequesterRsrc --keepParent '{os.path.basename(app)}' '{args.exe}-mac.zip'
          （.app 是目录，必须打包后传；zip 实测约为原体积的 53%）
          要更小：tar -cf - '{os.path.basename(app)}' | zstd -19 -T0 -o '{args.exe}-mac.tar.zst'   # 约 47%
-         对方首次打开：右键 → 打开，或 xattr -dr com.apple.quarantine '{args.exe}-mac.zip'
-         要零提示分发需要 Apple 开发者账号做 Developer ID 签名 + 公证（本脚本只做 ad-hoc）
    缓存：{cache}（可重复使用；删掉它不影响已产出的 .app）""")
         if dmg_path:
             print(f"   DMG ：{dmg_path}（{dmg_size/1e9:.2f} GB）")

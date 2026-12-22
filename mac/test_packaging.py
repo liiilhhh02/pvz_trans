@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import port_pvz_mac as port
 
@@ -88,11 +88,39 @@ class PackagingTests(unittest.TestCase):
         app.mkdir()
         dmg = self.cache / "Game.dmg"
         dmg.write_bytes(b"previous")
-        with patch.object(port.shutil, "which", return_value="hdiutil"), \
-             patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1, "", "error")), \
-             self.assertRaises(port.PortError):
-            port.make_dmg(str(app), str(dmg), "Game", "Game", "Intel", "Game")
+        builder = Mock()
+        builder.build_dmg.side_effect = RuntimeError("disk full")
+        with self.assertRaises(port.PortError):
+            port.make_dmg(str(app), str(dmg), "Game", "UDZO", builder)
         self.assertEqual(dmg.read_bytes(), b"previous")
+
+    def test_drag_layout(self):
+        def build(path, volume, settings):
+            self.assertEqual(settings["symlinks"], {"应用程序": "/Applications"})
+            left, right = (settings["icon_locations"][key] for key in ("Game.app", "应用程序"))
+            self.assertLess(left[0], right[0])
+            self.assertEqual(left[1], right[1])
+            self.assertNotIn("hide_extensions", settings)
+            for key in ("background", "icon"):
+                self.assertTrue(Path(settings[key]).is_file())
+            Path(path).write_bytes(b"image")
+
+        builder = Mock()
+        builder.build_dmg.side_effect = build
+        output = self.cache / "Game.dmg"
+        port.make_dmg("Game.app", str(output), "Game", "UDZO", builder)
+        self.assertEqual(output.read_bytes(), b"image")
+
+    def test_installer_rejects_signature_damage(self):
+        with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1, "", "error")), \
+             self.assertRaisesRegex(ValueError, "签名"):
+            port._check_installer_copy(self.cache, {"files": ["Game.app"]})
+
+    def test_offline_installer_does_not_invoke_pip(self):
+        with patch("importlib.import_module", side_effect=ImportError), \
+             patch.object(subprocess, "run") as run, self.assertRaises(port.PortError):
+            port.load_dmgbuild(self.cache, offline=True)
+        run.assert_not_called()
 
     def test_clean_preserves_unrelated_workdir_files(self):
         import sys

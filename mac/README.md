@@ -6,15 +6,26 @@ macOS 12 及以上的 Intel Mac 和 Apple Silicon Mac 使用同一个通用安�
 
 ## 下载和安装
 
-1. 下载 [PvzHybrid-macOS-universal-v0.34.dmg](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg) 和同版本的 [SHA256SUMS.txt](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/SHA256SUMS.txt)。
-2. 在 DMG 所在目录打开终端，运行 `shasum -a 256 PvzHybrid-macOS-universal-v0.34.dmg`。将结果与校验文件中同名文件对应的值逐位比对。若不一致，请停止安装。
-3. 双击挂载 DMG，把《植物大战僵尸杂交版》拖入「应用程序」，然后推出磁盘映像。
+1. 下载并双击打开 [Mac 通用版 DMG](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg)。
+2. 把游戏图标拖到「应用程序」（Applications）文件夹，等复制结束。
+3. 推出磁盘映像，从访达的「应用程序」打开游戏。以后直接从这里启动即可。
+
+![新版安装窗口，左侧的游戏图标指向右侧的应用程序文件夹](installer/preview.png)
+
+上图是新版打包脚本的安装窗口。早期 0.34 安装包的图标和布局可能不同，拖动方法相同。更新时先退出游戏，按访达提示替换旧版。存档保存在独立目录中，建议更新前备份。
 
 ## 首次打开
 
-此应用采用 ad-hoc 签名，未经 Apple 公证。确认来源可信后，在「应用程序」中右键点按应用，选择「打开」。如果系统提示文件已损坏，请先检查下载是否完整，避免使用他人重新压缩的应用。
+此版本使用本地签名，未经 Apple 公证。若 macOS 提示无法验证开发者，请先确认来源。在确认应用可信后，可到「系统设置 → 隐私与安全性」找到这款游戏，点「仍要打开」。详见 [Apple 的安全打开指南](https://support.apple.com/zh-cn/102445)。
 
-0.34 通过了启动自测。0.30 曾出现偶发启动崩溃。如需排查，请在下方游戏数据目录中查看 `logs/godot.log` 末尾本次启动的记录，参考[移植笔记](MIGRATION_NOTES.md)中的「疑难速查」。
+如果系统提示应用已损坏或含有恶意软件，请停止安装。可从发布页重新下载，或核对同版本的 [SHA256SUMS.txt](https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/SHA256SUMS.txt)。自行构建的 DMG 校验值会与发布版不同。
+
+<details>
+<summary>可选：核对 GitHub 发布版的下载文件</summary>
+
+在下载目录打开终端，运行 `shasum -a 256 PvzHybrid-macOS-universal-v0.34.dmg`，将结果与校验文件中同名文件的值比对。
+
+</details>
 
 ## 从 Windows 迁移存档
 

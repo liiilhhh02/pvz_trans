@@ -14,7 +14,10 @@
 > ```bash
 > # 打包 .app（全自动下载引擎/.NET 依赖）
 > python3 port_pvz_mac.py --zip 0.31.zip --apk 0.31.APK
-> # 打包并出 DMG（推荐分发；--dmg-format ULMO 更小、UDZO 更兼容）
+> # 制作拖拽安装包。首次联网构建自动在缓存中安装 requirements-dmg.txt 里的工具。
+> # 离线构建需提前准备好依赖。安装游戏的用户无需 Python。
+> # python3 -m pip install -r requirements-dmg.txt
+> # --dmg-format ULMO 更小、UDZO 更兼容
 > python3 port_pvz_mac.py --zip 0.31.zip --apk 0.31.APK --dmg --dmg-format ULMO
 > # 对已打好的 .app 只补一个 DMG（不重新打包，仍会先自测）
 > python3 port_pvz_mac.py --dmg-only "../pvz/植物大战僵尸杂交版.app" --out ../pvz/dist
@@ -173,6 +176,10 @@ Windows 与 Android 两份 dll 逐字节只差 21 字节（其中 machine 2 字�
 
 ---
 
+### Finder 安装窗口
+
+`--dmg` 和 `--dmg-only` 共用 `dmgbuild` 的双图标布局。请保留 `mac/installer/` 下的图标和背景。完整构建会在签名前设置新图标，`--dmg-only` 保留已有 App 的图标和签名。打包器会在压缩前校验卷中的 App 和应用程序链接。不要对已签名的 App 设置隐藏扩展名的 Finder 标志，这会导致严格签名校验失败。
+
 ## 7. 怎么验证（不要只看"能打开"）
 
 1. **静态断言**（脚本已内置）：程序集 machine == `0x14c`、框架文件齐全、`pck` 大小与 zip 内条目一致、`deps.json` 合法 JSON。
@@ -195,7 +202,7 @@ Windows 与 Android 两份 dll 逐字节只差 21 字节（其中 machine 2 字�
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `unzip`/`bsdtar` 解这个 zip 报 `method 9 / deflate64` | 这批包用 deflate64 压缩 | 脚本自动装 `inflate64`；或 `brew install sevenzip` 后手工解 |
-| 双击没反应 / 提示"未验证的开发者" | ad-hoc 签名未公证 | 右键 → 打开；或 `xattr -dr com.apple.quarantine <app>` |
+| 双击没反应 / 提示"未验证的开发者" | ad-hoc 签名未公证 | 核对来源后参考[首次打开](README.md#首次打开) |
 | `libhostfxr.dylib` 找不到 | 数据目录名或位置不对 | 必须是 `Contents/Resources/data_<程序集名>_macos_<arch>/libhostfxr.dylib` |
 | 顶部 `WARNING: Image format RGBFloat/RGB8 not supported by hardware` | Metal 不支持这些格式 | 正常，Godot 自动转 RGBAFloat/RGBA8；只是显存略增 |
 | `[ModManager] 上次 Mod 加载未完成…零 Mod 安全模式` | 上一次是被强杀（比如我自测超时）导致 | 正常退一次就恢复；不影响玩法 |
@@ -263,7 +270,7 @@ Intel 是 `x86_64`（**不是** RID 里的 `x64`），Apple Silicon 是 `arm64`�
 | 方式 | 命令 | 体积 | 耗时 | 说明 |
 |---|---|---|---|---|
 | 原生目录 | — | **754 MB** | — | 可直接双击运行 |
-| **DMG（首推）** | `python3 port_pvz_mac.py --dmg-only "<app>" --out dist`（内部就是 `hdiutil create -format ULMO -srcfolder <staging>`） | **340 MB**（ULMO/lzma）<br>406 MB（UDZO/zlib） | 94 s<br>20 s | 双击挂载 → 拖进「应用程序」；卷内含 `Applications` 软链 + `首次打开说明.txt`；ULMO 更小（需 macOS 12+，正好是本 app 的下限），UDZO 兼容性最好 |
+| **DMG（首推）** | `python3 port_pvz_mac.py --dmg-only "<app>" --out dist` | **340 MB**（ULMO/lzma）<br>406 MB（UDZO/zlib） | 94 s<br>20 s | 双击挂载 → 拖进「应用程序」；窗口中只显示游戏和指向 `/Applications` 的「应用程序」链接；ULMO 更小（需 macOS 12+，正好是本 app 的下限），UDZO 兼容性最好 |
 | zip | `ditto -c -k --sequesterRsrc --keepParent "…app" pvz-mac.zip` | **401 MB** | 14 s | 对方双击即解压；适合网盘/聊天工具；解压后签名仍有效（已实测） |
 | tar + zstd | `tar -cf - "…app" \| zstd -19 -T0 -o pvz-mac.tar.zst` | **352 MB** | 33 s | 最小；对方需 `zstd`（`unzstd`） |
 
@@ -274,7 +281,7 @@ DMG 的回路也实测过：挂载 → 卷内 `codesign --verify --strict` 通�
 > 压缩收益主要来自 170 MB 引擎二进制和 114 MB .NET 程序集。
 > 想再小只能改内容（重导贴图/删多语言资源），收益有限且会引入风险，不建议。
 
-首次打开：右键 → 打开，或 `xattr -dr com.apple.quarantine <包>`（ad-hoc 签名未公证）。
+首次打开遇到未公证提示时，请查看[安全打开说明](README.md#首次打开)。
 签名与打包无关：解压/挂载后的副本上 `codesign --verify --strict` 依然通过（已实测）。
 
 **分发前必须确认的三件事**：① 对方是 Apple Silicon（除非用 `--universal` 出的包）；② 对方 macOS 12+；
