@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>植物大战僵尸杂交版 iPhone 安装指南（iOS 真机构建与续签）</title>
+  <meta name="description" content="植物大战僵尸杂交版 iPhone 原生移植：使用 Mac、Xcode、Godot 和 NativeAOT 自行构建、签名与续期，无预编译 IPA，v0.30 已在真机验证。">
+  <link rel="canonical" href="https://liiilhhh02.github.io/pvz_trans/ios/">
+  <link rel="icon" href="../sprout.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../guide.css">
+  <meta name="theme-color" content="#f9faf2">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="植物大战僵尸杂交版 iPhone 安装指南（iOS 真机构建与续签）">
+  <meta property="og:description" content="植物大战僵尸杂交版 iPhone 原生移植：使用 Mac、Xcode、Godot 和 NativeAOT 自行构建、签名与续期，无预编译 IPA，v0.30 已在真机验证。">
+  <meta property="og:url" content="https://liiilhhh02.github.io/pvz_trans/ios/">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"植物大战僵尸杂交版 iPhone 安装指南（iOS 真机构建与续签）","description":"植物大战僵尸杂交版 iPhone 原生移植：使用 Mac、Xcode、Godot 和 NativeAOT 自行构建、签名与续期，无预编译 IPA，v0.30 已在真机验证。","inLanguage":"zh-CN","url":"https://liiilhhh02.github.io/pvz_trans/ios/","isPartOf":{"@type":"WebSite","name":"PvZ Hybrid 原生移植","url":"https://liiilhhh02.github.io/pvz_trans/"},"about":{"@type":"SoftwareSourceCode","name":"pvz_trans","codeRepository":"https://github.com/liiilhhh02/pvz_trans"}}</script>
+</head>
+<body>
+  <nav class="wrap" aria-label="主导航">
+    <a class="brand" href="../"><img src="../sprout.svg" alt="" width="32" height="32">PvZ Hybrid</a>
+    <div class="links"><a href="../mac/">Mac</a><a href="../linux/">Linux</a><a href="../ios/" aria-current="page">iPhone</a><a href="https://github.com/liiilhhh02/pvz_trans">GitHub ↗</a></div>
+  </nav>
+  <main class="wrap">
+    <p class="crumb"><a href="../">项目主页</a> / iPhone 安装指南</p>
+    <h1>植物大战僵尸杂交版 iPhone 安装指南</h1>
+    <p class="intro">iOS 版需自行构建、签名和安装；没有可直接下载的 IPA。v0.30 在 iPhone 17 Pro Max 真机安装、运行成功，v0.34 和 v0.35 未重测，模拟器不受支持。</p>
+    <section class="card" aria-labelledby="needs">
+      <h2 id="needs">需要准备什么？</h2>
+      <ul>
+        <li>Mac、Xcode、已登录的 Apple ID</li>
+        <li>iOS 16 或以上的 iPhone</li>
+        <li>Godot 4.7.2 Mono、.NET SDK 9（v0.30 构建所用工具链）</li>
+        <li>匹配版本的原版 PCK 和可移植程序集，以及自备的 Godot 重建工程（本仓库不含这份工程）</li>
+      </ul>
+      <p><a class="btn" href="https://github.com/liiilhhh02/pvz_trans/blob/main/ios/README.md">查看完整构建说明 ↗</a></p>
+    </section>
+    <section aria-labelledby="build">
+      <h2 id="build">真机部署流程</h2>
+      <ol>
+        <li>根据 <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/ios/README.md#依赖">依赖说明</a>，准备工程及同版本的游戏资源。建议从已验证的 v0.30 开始。</li>
+        <li>用数据线连接 iPhone 并解锁、信任电脑，在 Xcode 登录 Apple ID。</li>
+        <li>在仓库的 <code>ios/</code> 目录配置 <code>PVZ_REBUILD</code>、<code>ORIG_PCK</code> 等路径，再执行部署脚本。</li>
+      </ol>
+      <pre><code>cd ios
+./deploy_ios.sh</code></pre>
+      <p>脚本会使用 NativeAOT 构建程序集，通过 Xcode 签名并安装。首次打开在 iPhone 的「设置 → 通用 → VPN 与设备管理」信任对应的 Apple Development 证书。</p>
+    </section>
+    <section aria-labelledby="renew">
+      <h2 id="renew">7 天后证书过期，怎么续签？</h2>
+      <p>使用免费 Apple ID 自签安装的应用通常 7 天到期。连接并解锁 iPhone，保留上一次构建目录、Bundle ID 和一致的资源版本，重新签名安装即可。</p>
+      <pre><code>ORIG_PCK="/path/to/the-same-version.pck" ./deploy_ios.sh --renew</code></pre>
+      <p>把示例路径改为首次构建所用的同一份 PCK。如果曾自定义工程位置和程序集路径，也保持原有配置。不要先删除旧 App，以免丢失本地存档。<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/ios/README.md#证书与续签">续签详细说明</a>。</p>
+    </section>
+    <section aria-labelledby="limits">
+      <h2 id="limits">已知限制与排错</h2>
+      <ul>
+        <li>iOS 使用 NativeAOT，不支持需要运行时动态编译的模组编辑功能。</li>
+        <li>设备未连接、Team ID 未配置或证书未信任时，先查 <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/ios/README.md#排错">安装排错说明</a>。</li>
+        <li>v0.35 未发布 iOS 安装包，也未进行真机验证。</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>非官方移植，仅供合法持有原版游戏者个人研究。游戏与素材版权归原权利人。</p>
+    <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/NOTICE">版权说明 ↗</a>
+  </footer>
+</body>
+</html>

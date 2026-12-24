@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>植物大战僵尸杂交版 0.34 | Mac、Linux 下载与 iPhone 安装指南</title>
-  <meta name="description" content="植物大战僵尸杂交版（PvZ Hybrid）非官方跨平台移植项目。下载 macOS 通用 DMG 和 Linux x86_64 压缩包，查看 iPhone 真机安装、存档迁移和关卡工具指南。">
+  <title>植物大战僵尸杂交版（重制版）Mac / Linux 下载、iPhone 安装 | GitHub</title>
+  <meta name="description" content="植物大战僵尸杂交版（PvZ Hybrid Remake）非官方原生移植。Mac（Apple Silicon / Intel）、Linux 下载与安装教程，iPhone 真机构建和签名说明。">
   <link rel="canonical" href="https://liiilhhh02.github.io/pvz_trans/">
   <link rel="icon" href="sprout.svg" type="image/svg+xml">
   <meta name="theme-color" content="#f9faf2">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="植物大战僵尸杂交版 · PvZ Hybrid">
-  <meta property="og:description" content="Mac 和 Linux 下载、iPhone 安装与存档迁移指南。非官方跨平台移植项目。">
+  <meta property="og:title" content="植物大战僵尸杂交版（重制版）· Mac / Linux / iPhone">
+  <meta property="og:description" content="植物大战僵尸杂交版（PvZ Hybrid Remake）非官方原生移植。Mac（Apple Silicon / Intel）、Linux 下载与安装教程，iPhone 真机构建和签名说明。">
   <meta property="og:url" content="https://liiilhhh02.github.io/pvz_trans/">
   <meta property="og:image" content="https://liiilhhh02.github.io/pvz_trans/macos-menu.png">
   <meta property="og:image:alt" content="植物大战僵尸杂交版 0.30 在 macOS 上的实机截图">
@@ -20,13 +20,13 @@
   {
     "@context":"https://schema.org",
     "@type":"WebPage",
-    "name":"植物大战僵尸杂交版 0.34 下载与安装指南",
+    "name":"植物大战僵尸杂交版（重制版）Mac / Linux 下载与 iPhone 安装指南",
     "inLanguage":"zh-CN",
     "url":"https://liiilhhh02.github.io/pvz_trans/",
     "about":{
       "@type":"SoftwareSourceCode",
       "name":"pvz_trans",
-      "description":"Plants vs. Zombies Hybrid 非官方跨平台移植脚本和文档",
+      "description":"PvZ Hybrid Remake 非官方原生移植脚本与安装指南",
       "codeRepository":"https://github.com/liiilhhh02/pvz_trans"
     }
   }
@@ -63,6 +63,7 @@
     h2{font-size:28px;letter-spacing:-.5px}
     .bar{margin-bottom:20px}
     .bar a,.small{font-size:14px}
+    .fallback{margin-top:16px}
     .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
     article{display:flex;flex-direction:column;align-items:flex-start;background:white;border:1px solid var(--line);border-radius:18px;padding:24px 26px}
     h3{display:flex;align-items:center;gap:12px;font-size:23px;line-height:1.3}
@@ -115,10 +116,10 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="title">
       <div>
-        <div class="tag"><b>v0.34</b> 非官方跨平台移植</div>
+        <div class="tag"><b>v0.35</b> 非官方跨平台移植</div>
         <h1 id="title">植物大战僵尸<br><span>杂交版</span></h1>
-        <p class="intro">Mac、Linux 原生运行，iPhone 自行构建。</p>
-        <div class="actions"><a class="btn" href="#download">下载 <span aria-hidden="true">↓</span></a><a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34">发布说明 ↗</a></div>
+        <p class="intro">重制版（PvZ Hybrid Remake）。Mac、Linux 原生运行，无需虚拟机；iPhone 自行构建。</p>
+        <div class="actions"><a class="btn" href="#download">下载 <span aria-hidden="true">↓</span></a><a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.35">发布说明 ↗</a></div>
       </div>
       <figure>
         <img src="macos-menu.png" width="1500" height="866" fetchpriority="high" alt="植物大战僵尸杂交版在 Mac 上运行的游戏主菜单">
@@ -128,40 +129,41 @@
     <section id="download" aria-labelledby="platform">
       <div class="bar">
         <h2 id="platform">下载与安装</h2>
-        <span><a href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/SHA256SUMS.txt">SHA-256 校验</a> · <a href="https://github.com/liiilhhh02/pvz_trans/releases">其他版本</a></span>
+        <span><a href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/SHA256SUMS.txt">SHA-256 校验</a> · <a href="https://github.com/liiilhhh02/pvz_trans/releases">其他版本</a></span>
       </div>
       <div class="grid">
         <article>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>macOS</h3>
-          <p>macOS 12+ · Intel / Apple Silicon<br>未经 Apple 公证</p>
-          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-macOS-universal-v0.34.dmg">下载 Mac 版 · 447 MiB ↓</a>
-          <a class="small" href="https://github.com/liiilhhh02/pvz_trans/blob/main/mac/README.md">安装与存档迁移 ↗</a>
+          <p>Intel macOS 12+<br>Apple Silicon macOS 13+</p>
+          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-macOS-universal-v0.35.dmg">下载 Mac 版 · 452 MiB ↓</a>
+          <a class="small" href="mac/">Mac 安装与存档迁移 ↗</a>
         </article>
         <article>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h5"/></svg>Linux</h3>
-          <p>x86_64 · glibc 2.31+<br>Mesa OpenGL 云机实测</p>
-          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.34/PvzHybrid-linux-x86_64-v0.34.zip">下载 Linux 版 · 352 MiB ↓</a>
-          <a class="small" href="https://github.com/liiilhhh02/pvz_trans/blob/main/linux/README.md">运行与构建说明 ↗</a>
+          <p>x86_64 · glibc 2.34+<br>云端启动、资源加载通过</p>
+          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-linux-x86_64-v0.35.zip">下载 Linux 版 · 358 MiB ↓</a>
+          <a class="small" href="linux/">Linux 运行与排错 ↗</a>
         </article>
         <article>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.5" width="12" height="21" rx="2.5"/><path d="M10 5h4m-3 14h2"/></svg>iPhone</h3>
-          <p>iOS 16+ · v0.30 真机验证，v0.34 未重测<br>需 Mac、Xcode 和 Godot 重建工程</p>
-          <a class="download" href="https://github.com/liiilhhh02/pvz_trans/blob/main/ios/README.md">iOS 安装指南 ↗</a>
-          <p class="small" style="margin:10px 0 0">自行签名，无 IPA</p>
+          <p>iOS 16+ · v0.30 真机验证<br>需 Mac、Xcode 和 Godot 重建工程</p>
+          <a class="download" href="ios/">iPhone 安装与签名 ↗</a>
+          <p class="small" style="margin:10px 0 0">自行签名，无 IPA；v0.35 未测试</p>
         </article>
       </div>
+      <p class="small fallback">旧系统：Apple Silicon macOS 12、glibc 2.31–2.33 可前往 <a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34">v0.34 发布页</a>。Windows / Android <a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.35">原版发布包</a>。</p>
     </section>
     <section class="more" id="faq" aria-labelledby="questions">
       <h2 id="questions">常见问题</h2>
       <div>
-        <details><summary>如何把 Windows 存档迁移到 Mac？</summary><p>先让 Mac 游戏生成存档目录并退出。备份两端存档，再复制 Windows 的 <code>Csharp</code> 文件夹。<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/mac/README.md#从-windows-迁移存档">迁移步骤与路径</a>。</p></details>
-        <details><summary>存档修改器和关卡构建器在哪里？</summary><p>下载 Web 版，用 Python 3 启动。修改前备份 <code>save.res</code>。<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/web-tools/README.md">下载与使用说明</a>。</p></details>
-        <details><summary>需要单独安装 Godot 或 .NET 吗？</summary><p>不需要。Linux 解压后在原目录运行 <code>./PvzHybrid.x86_64</code>。</p></details>
+        <details><summary>如何把 Windows 存档迁移到 Mac？</summary><p>先让 Mac 游戏生成存档目录并退出。备份两端存档，再复制 Windows 的 <code>Csharp</code> 文件夹。<a href="mac/#saves">迁移步骤与路径</a>。</p></details>
+        <details><summary>存档修改器和关卡构建器在哪里？</summary><p>Web 版工具仍为 v0.34，尚未验证与 v0.35 兼容。用 Python 3 启动；修改前备份 <code>save.res</code>。<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/web-tools/README.md">下载与使用说明</a>。</p></details>
+        <details><summary>需要单独安装 Godot 或 .NET 吗？</summary><p>下载的 Mac 和 Linux 安装包已经包含 Godot 与 .NET；iPhone 自行构建需要单独准备工具链。</p></details>
       </div>
     </section>
   </main>
   <footer class="wrap">
-    <p>仅供个人研究。游戏与素材版权归原权利人。</p>
+    <p>仅供合法持有原版游戏者个人研究。游戏与素材版权归原权利人。</p>
     <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/NOTICE">版权说明 ↗</a>
   </footer>
 </body>

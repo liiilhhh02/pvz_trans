@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>植物大战僵尸杂交版 Linux 原生下载与运行教程</title>
+  <meta name="description" content="植物大战僵尸杂交重制版 Linux x86_64 原生移植。v0.35 下载、系统架构和 glibc 检查、解压、启动命令及常见排错。">
+  <link rel="canonical" href="https://liiilhhh02.github.io/pvz_trans/linux/">
+  <link rel="icon" href="../sprout.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../guide.css">
+  <meta name="theme-color" content="#f9faf2">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="植物大战僵尸杂交版 Linux 原生下载与运行教程">
+  <meta property="og:description" content="植物大战僵尸杂交重制版 Linux x86_64 原生移植。v0.35 下载、系统架构和 glibc 检查、解压、启动命令及常见排错。">
+  <meta property="og:url" content="https://liiilhhh02.github.io/pvz_trans/linux/">
+  <meta property="og:image" content="https://liiilhhh02.github.io/pvz_trans/linux-menu.webp">
+  <meta property="og:image:alt" content="植物大战僵尸杂交版 v0.34 Linux 主菜单">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"植物大战僵尸杂交版 Linux 原生下载与运行教程","description":"植物大战僵尸杂交重制版 Linux x86_64 原生移植。v0.35 下载、系统架构和 glibc 检查、解压、启动命令及常见排错。","inLanguage":"zh-CN","url":"https://liiilhhh02.github.io/pvz_trans/linux/","isPartOf":{"@type":"WebSite","name":"PvZ Hybrid 原生移植","url":"https://liiilhhh02.github.io/pvz_trans/"},"about":{"@type":"SoftwareSourceCode","name":"pvz_trans","codeRepository":"https://github.com/liiilhhh02/pvz_trans"}}</script>
+</head>
+<body>
+  <nav class="wrap" aria-label="主导航">
+    <a class="brand" href="../"><img src="../sprout.svg" alt="" width="32" height="32">PvZ Hybrid</a>
+    <div class="links"><a href="../mac/">Mac</a><a href="../linux/" aria-current="page">Linux</a><a href="../ios/">iPhone</a><a href="https://github.com/liiilhhh02/pvz_trans">GitHub ↗</a></div>
+  </nav>
+  <main class="wrap">
+    <p class="crumb"><a href="../">项目主页</a> / Linux 安装指南</p>
+    <h1>植物大战僵尸杂交版 Linux 下载与运行</h1>
+    <p class="intro">原生 Linux 版已包含 Godot 4.8 和 .NET 10，无需 Wine 或虚拟机。适用于 x86_64 电脑。</p>
+    <section class="card" aria-labelledby="download">
+      <h2 id="download">Linux x86_64 · v0.35</h2>
+      <ul>
+        <li>x86_64 架构，glibc 2.34 或更高版本</li>
+        <li>X11 / Wayland；支持 Vulkan 或 OpenGL 的显卡驱动</li>
+        <li>解压后建议预留 1 GB 以上空间</li>
+      </ul>
+      <p>不确定系统架构或 glibc 版本？终端运行：</p>
+      <pre><code>uname -m
+getconf GNU_LIBC_VERSION</code></pre>
+      <p><a class="btn" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-linux-x86_64-v0.35.zip">下载 ZIP · 358 MiB ↓</a></p>
+      <p class="subtle">glibc 2.31–2.33 可使用 <a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34">v0.34</a>。<a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.35">发布说明</a> · <a href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/SHA256SUMS.txt">SHA-256 校验</a></p>
+    </section>
+    <section aria-labelledby="install">
+      <h2 id="install">解压与启动</h2>
+      <ol>
+        <li>将 ZIP 完整解压到一个独立目录。</li>
+        <li>在解压目录中打开终端，运行：</li>
+      </ol>
+      <pre><code>./PvzHybrid.x86_64</code></pre>
+      <p>若提示没有执行权限，可先运行 <code>chmod +x PvzHybrid.x86_64</code>。保留执行文件、<code>PvzHybrid.pck</code> 和 <code>data_*</code> 数据文件夹在同一目录。</p>
+      <figure><img src="../linux-menu.webp" width="1200" height="675" loading="lazy" alt="Linux 上运行的植物大战僵尸杂交版主菜单"><figcaption>Linux · v0.34 实测截图（Mesa OpenGL 软件渲染）</figcaption></figure>
+    </section>
+    <section aria-labelledby="troubleshoot">
+      <h2 id="troubleshoot">启动不了怎么办？</h2>
+      <ul>
+        <li><strong>GLIBC_2.34 not found：</strong>检查 glibc 版本，先选兼容的旧版安装包，无需单独替换系统 glibc。</li>
+        <li><strong>无法启动图形窗口：</strong>从终端启动，保留错误信息；确认当前为图形会话且显卡驱动支持 Vulkan 或 OpenGL。</li>
+        <li><strong>解压错误或资源缺失：</strong>确认完整目录未被拆散，并核对下载文件。</li>
+      </ul>
+      <p>在 ZIP 下载目录执行：</p>
+      <pre><code>sha256sum PvzHybrid-linux-x86_64-v0.35.zip</code></pre>
+      <p>将结果与 <a href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/SHA256SUMS.txt">SHA256SUMS.txt</a> 同名文件的一行比对。</p>
+      <h3>存档位置</h3>
+      <pre><code>~/.local/share/godot/app_userdata/植物大战僵尸杂交版/Csharp/save.res</code></pre>
+      <p>更新或修改存档前退出游戏并保留备份。</p>
+    </section>
+    <section aria-labelledby="status">
+      <h2 id="status">验证情况与自行构建</h2>
+      <p>v0.35 在 Ubuntu 22.04 x86_64 容器中使用 Mesa 软件渲染，通过启动、资源加载和退出测试；尚未验证实体显卡和完整关卡。<a href="https://github.com/liiilhhh02/pvz_trans/blob/main/linux/README.md#构建">自行构建说明</a>。</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>非官方移植，仅供合法持有原版游戏者个人研究。游戏与素材版权归原权利人。</p>
+    <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/NOTICE">版权说明 ↗</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>植物大战僵尸杂交版 Mac 下载与安装教程（Apple Silicon / Intel）</title>
+  <meta name="description" content="植物大战僵尸杂交重制版 Mac 原生移植安装：Apple Silicon macOS 13+ / Intel macOS 12+，通用 DMG、首次打开、升级和 Windows 存档迁移。">
+  <link rel="canonical" href="https://liiilhhh02.github.io/pvz_trans/mac/">
+  <link rel="icon" href="../sprout.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../guide.css">
+  <meta name="theme-color" content="#f9faf2">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="植物大战僵尸杂交版 Mac 下载与安装教程（Apple Silicon / Intel）">
+  <meta property="og:description" content="植物大战僵尸杂交重制版 Mac 原生移植安装：Apple Silicon macOS 13+ / Intel macOS 12+，通用 DMG、首次打开、升级和 Windows 存档迁移。">
+  <meta property="og:url" content="https://liiilhhh02.github.io/pvz_trans/mac/">
+  <meta property="og:image" content="https://liiilhhh02.github.io/pvz_trans/macos-menu.png">
+  <meta property="og:image:alt" content="植物大战僵尸杂交版 v0.30 在 macOS 上的实际游戏主菜单">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"植物大战僵尸杂交版 Mac 下载与安装教程（Apple Silicon / Intel）","description":"植物大战僵尸杂交重制版 Mac 原生移植安装：Apple Silicon macOS 13+ / Intel macOS 12+，通用 DMG、首次打开、升级和 Windows 存档迁移。","inLanguage":"zh-CN","url":"https://liiilhhh02.github.io/pvz_trans/mac/","isPartOf":{"@type":"WebSite","name":"PvZ Hybrid 原生移植","url":"https://liiilhhh02.github.io/pvz_trans/"},"about":{"@type":"SoftwareSourceCode","name":"pvz_trans","codeRepository":"https://github.com/liiilhhh02/pvz_trans"}}</script>
+</head>
+<body>
+  <nav class="wrap" aria-label="主导航">
+    <a class="brand" href="../"><img src="../sprout.svg" alt="" width="32" height="32">PvZ Hybrid</a>
+    <div class="links"><a href="../mac/" aria-current="page">Mac</a><a href="../linux/">Linux</a><a href="../ios/">iPhone</a><a href="https://github.com/liiilhhh02/pvz_trans">GitHub ↗</a></div>
+  </nav>
+  <main class="wrap">
+    <p class="crumb"><a href="../">项目主页</a> / Mac 安装指南</p>
+    <h1>植物大战僵尸杂交版 Mac 下载与安装</h1>
+    <p class="intro">杂交重制版原生移植，M 系列（Apple Silicon）和 Intel Mac 共用一个 DMG。不需要 CrossOver、虚拟机或额外的 Godot / .NET。</p>
+    <section class="card" aria-labelledby="download">
+      <h2 id="download">Mac 通用版 v0.35</h2>
+      <ul>
+        <li>Apple Silicon：macOS 13 或更高版本</li>
+        <li>Intel：macOS 12 或更高版本</li>
+      </ul>
+      <p><a class="btn" href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/PvzHybrid-macOS-universal-v0.35.dmg">下载 DMG · 452 MiB ↓</a></p>
+      <p class="subtle">M 系列 macOS 12 可使用 <a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.34">v0.34</a>。<a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.35">发布说明</a> · <a href="https://github.com/liiilhhh02/pvz_trans/releases/download/v0.35/SHA256SUMS.txt">SHA-256 校验</a></p>
+    </section>
+    <section aria-labelledby="install">
+      <h2 id="install">安装步骤</h2>
+      <ol>
+        <li>双击下载的 DMG。</li>
+        <li>把游戏图标拖到右侧「应用程序」文件夹，等复制结束。</li>
+        <li>推出磁盘映像，在访达的「应用程序」中打开游戏。</li>
+      </ol>
+      <figure>
+        <img src="../mac-installer.png" alt="Mac DMG 安装窗口，把左侧游戏拖到右侧应用程序文件夹" loading="lazy">
+        <figcaption>v0.34 起使用的拖拽安装窗口</figcaption>
+      </figure>
+      <h3>首次打开：无法验证开发者怎么办？</h3>
+      <p>应用使用本地签名，未经 Apple 公证。确认来源和校验值后，可通过「系统设置 → 隐私与安全性 → 仍要打开」启动。参见 <a href="https://support.apple.com/zh-cn/102445">Apple 官方说明</a>。如果系统提示应用已损坏或包含恶意软件，停止安装并重新核对发布包；不要关闭系统安全保护。</p>
+    </section>
+    <section aria-labelledby="saves">
+      <h2 id="saves">存档备份、更新与 Windows 迁移</h2>
+      <p>Mac 存档位于：</p>
+      <pre><code>~/Library/Application Support/Godot/app_userdata/植物大战僵尸杂交版/Csharp/save.res</code></pre>
+      <p>在访达按 Shift + Command + G 可以打开路径。升级前退出游戏，备份 <code>Csharp</code> 和 <code>Mods</code>，再拖入新版并选择「替换」；手动安装不会自动备份。0.35 已读取 0.34 的测试存档。</p>
+      <p>从 Windows 迁移时，先在 Mac 启动一次再退出。两端退出游戏、各自备份，复制 Windows 的 <code>%APPDATA%\Godot\app_userdata\植物大战僵尸杂交版\Csharp</code> 到 Mac 对应目录。确认路径为 <code>Csharp/save.res</code>，不要多套一层。需要回退时，保留当前数据，再恢复旧应用与匹配的备份。</p>
+      <p><a href="https://github.com/liiilhhh02/pvz_trans/blob/main/mac/README.md#同一台-mac-上更新">自建更新工具和备份位置</a> · <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/mac/README.md#从-windows-迁移存档">完整迁移说明</a></p>
+    </section>
+    <section aria-labelledby="status">
+      <h2 id="status">实际运行与验证</h2>
+      <figure><img src="../macos-menu.png" width="1500" height="866" alt="Mac 实机运行植物大战僵尸杂交版主菜单" loading="lazy"><figcaption>macOS · v0.30 实机截图</figcaption></figure>
+      <p>v0.35 在 Apple M4 原生和 Rosetta x86_64 模式下通过启动与资源加载测试；实体 Intel Mac 未测。<a href="https://github.com/liiilhhh02/pvz_trans/releases/tag/v0.35">完整发布测试记录</a>。</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>非官方移植，仅供合法持有原版游戏者个人研究。游戏与素材版权归原权利人。</p>
+    <a href="https://github.com/liiilhhh02/pvz_trans/blob/main/NOTICE">版权说明 ↗</a>
+  </footer>
+</body>
+</html>
